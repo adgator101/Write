@@ -1,0 +1,17 @@
+{
+    "name": "aaditya/cms",
+    "autoload": {
+        "psr-4": {
+            "Aaditya\\Cms\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "adgator101",
+            "email": "aadityathapa977@gmail.com"
+        }
+    ],
+    "require": {
+        "twig/twig": "^3.0"
+    }
+}
