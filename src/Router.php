@@ -3,6 +3,7 @@
 namespace Aaditya\Cms;
 
 use Aaditya\Cms\TemplateEngine;
+use Aaditya\Cms\Models\User as UserModel;
 
 class Router
 {
@@ -44,6 +45,23 @@ class Router
             throw new \Exception("Controller {$controllerClass} not found");
         }
 
-     
+        if ($controllerClass === 'Aaditya\Cms\Controllers\UserController') {
+            $userModel = new UserModel();
+            $controller = new $controllerClass($this->templateEngine, $userModel);
+        } else {
+            $controller = new $controllerClass($this->templateEngine);
+        }
+        // $controller = new $controllerClass($this->templateEngine);
+
+        if (!method_exists($controller, $methodName)) {
+            throw new \Exception("Method {$methodName} not found in {$controllerClass}");
+        }
+
+        // Pass POST data for POST requests
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $controller->$methodName($_POST);
+        } else {
+            $controller->$methodName();
+        }
     }
 }

@@ -20,6 +20,11 @@ $router = new Router($templateEngine);
 // Define routes
 $router->get('/', 'HomeController@index');
 $router->get('/about', 'HomeController@about');
+$router->get('/auth/register', 'UserController@register');
+$router->get('/auth/login', 'UserController@login');
+
+$router->post('/auth/register', 'UserController@register');
+$router->post('/auth/login', 'UserController@login');
 
 // Dispatch the request
 $router->dispatch();
