@@ -38,15 +38,26 @@ class UserController extends BaseController
             $password = $data['password'];
             $user = $this->userModel->loginUser($email, $password);
             if ($user) {
-                // Set session or cookie as needed
+                // Regenerating session id to prevent fixation
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    session_regenerate_id(true);
+                }
+
                 $_SESSION['user_id'] = $user['id'];
+                $_SESSION['user_email'] = $user['email'] ?? null;
+                $_SESSION['username'] = $user['username'] ?? null;
+
                 $this->render('users/success.twig', ['message' => 'Login successful!', 'user_id' => $user['id']]);
             } else {
-                // Keep user on login page and show error message
+                // Keeps user on login page and show error message
                 http_response_code(401);
                 $this->render('users/login.twig', ['error' => 'Invalid email or password.', 'email' => $email]);
                 return;
             }
+        } catch (ValidationException $ve) {
+            // Re-renders login form with validation error and previous email
+            $this->render('users/login.twig', ['error' => $ve->getMessage(), 'email' => $data['email'] ?? '']);
+            return;
         } catch (\Throwable $e) {
             $this->handleException($e);
         }
@@ -67,13 +78,13 @@ class UserController extends BaseController
     
     public function register($data = null)
     {
-        // GET request - show registration form
+        // GET request - shows registration form
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             $this->render('users/register.twig');
             return;
         }
 
-        // POST request - process registration
+        // POST request - processes registration
         try {
             if (empty($data['username']) || empty($data['email']) || empty($data['password']) || empty($data['confirm_password'])) {
                 throw new ValidationException("All fields are required.");
@@ -96,10 +107,19 @@ class UserController extends BaseController
             if ($this->userModel->emailExists($data['email'])) {
                 throw new ValidationException("Email is already registered.");
             }
+            
             $data['password'] = password_hash($data['password'], PASSWORD_BCRYPT);
             unset($data['confirm_password']);
             $userId = $this->userModel->create($data);
             $this->render('users/success.twig', ['message' => 'Registration successful!', 'user_id' => $userId]);
+        } catch (ValidationException $ve) {
+            // Re-renders register form with validation error and previous inputs
+            $this->render('users/register.twig', [
+                'error' => $ve->getMessage(),
+                'username' => $data['username'] ?? '',
+                'email' => $data['email'] ?? ''
+            ]);
+            return;
         } catch (\Throwable $e) {
             $this->handleException($e);
         }

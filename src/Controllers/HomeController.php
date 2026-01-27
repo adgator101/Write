@@ -9,7 +9,6 @@ class HomeController extends BaseController
         $data = [
             'title' => 'Welcome to CMS',
             'heading' => 'Full Stack Development Project',
-            'message' => 'Your project is now set up and ready to go!'
         ];
 
         $this->render('home/index.twig', $data);
