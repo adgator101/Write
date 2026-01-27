@@ -1,0 +1,14 @@
+{% extends "base.twig" %}
+
+{% block title %}422 Unprocessable Entity{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="error-page">
+        <h1>422</h1>
+        <h2>Unprocessable Entity</h2>
+        <p>{{ message|default('The request was well-formed but could not be processed due to semantic errors.') }}</p>
+        <a href="/" class="btn btn-primary">Go Home</a>
+    </div>
+</div>
+{% endblock %}

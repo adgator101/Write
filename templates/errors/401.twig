@@ -1,0 +1,14 @@
+{% extends "base.twig" %}
+
+{% block title %}401 Unauthorized{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="error-page">
+        <h1>401</h1>
+        <h2>Unauthorized</h2>
+        <p>{{ message|default('You are not authorized to access this resource.') }}</p>
+        <a href="/users/login" class="btn btn-primary">Login</a>
+    </div>
+</div>
+{% endblock %}
