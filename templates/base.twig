@@ -8,7 +8,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
-    {% block stylesheets %}{% endblock %}
+    {% block stylesheets %}
+        <style>
+            .btn{
+                padding: 0.55rem 1.5rem !important;
+                color: #fff !important;
+            }
+        </style>
+    {% endblock %}
 </head>
 <body>
     <nav class="navbar">
@@ -23,7 +30,7 @@
                     <li><a href="/auth/logout">Logout</a></li>
                 {% else %}
                     <li><a href="/auth/login">Sign In</a></li>
-                    <li><a href="/auth/register" class="btn btn-primary btn-small">Sign Up</a></li>
+                    <li><a href="/auth/register" class="btn btn-primary">Sign Up</a></li>
                 {% endif %}
                 <li>
                     <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
