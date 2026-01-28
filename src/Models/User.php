@@ -149,4 +149,26 @@ class User implements ModelInterface
         $result = $prepStmt->get_result();
         return $result && $result->num_rows > 0;
     }
+
+    public function getUserStats($userId)
+    {
+        try {
+            $statsQuery = "SELECT 
+                (SELECT COUNT(*) FROM blog WHERE user_id = ?) as total_blogs,
+                (SELECT COUNT(*) FROM comment WHERE user_id = ?) as total_comments,
+                (SELECT COALESCE(SUM(view_count), 0) FROM blog WHERE user_id = ?) as total_views";
+            $prepStmt = $this->conn->prepare($statsQuery);
+            $prepStmt->bind_param("iii", $userId, $userId, $userId);
+            
+            if (!$prepStmt->execute()) {
+                throw new ModelException("Execution failed: " . $prepStmt->error);
+            }
+            
+            $result = $prepStmt->get_result();
+            return $result->fetch_assoc();
+        } catch (\Exception $e) {
+            // Return default stats if query fails
+            return ['total_blogs' => 0, 'total_comments' => 0, 'total_views' => 0];
+        }
+    }
 }
