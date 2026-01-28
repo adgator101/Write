@@ -1,57 +1,37 @@
 {% extends "auth_base.twig" %}
 
-{% block title %}Sign In{% endblock %}
+{% block title %}Sign In - BlogSpace{% endblock %}
 
 {% block content %}
 <div class="form-container">
     <div class="form-header">
         <h1>Welcome Back</h1>
-        <p>Sign in to your account to continue</p>
+        <p>Sign in to continue to your account</p>
     </div>
-
+    
     {% if error %}
-    <div class="alert alert-danger" style="padding: 1rem; background-color: #FEE2E2; color: #991B1B; border-radius: 0.5rem; margin-bottom: 1.5rem; border: 1px solid #FCA5A5;">
-        {{ error }}
-    </div>
+    <div class="alert alert-danger">{{ error }}</div>
     {% endif %}
-
-    <form action="/auth/login" method="POST">
+    
+    <form method="POST" action="/auth/login">
         <div class="form-group">
             <label for="email">Email Address</label>
-            <input 
-                type="email" 
-                id="email" 
-                name="email" 
-                placeholder="name@example.com" 
-                value="{{ email|default('') }}"
-                required 
-                autocomplete="email"
-            >
+            <input type="email" id="email" name="email" 
+                   value="{{ email|default('') }}" 
+                   required placeholder="you@example.com">
         </div>
-
+        
         <div class="form-group">
             <label for="password">Password</label>
-            <input 
-                type="password" 
-                id="password" 
-                name="password" 
-                placeholder="Enter your password" 
-                required
-                autocomplete="current-password"
-            >
+            <input type="password" id="password" name="password" 
+                   required placeholder="Enter your password">
         </div>
-
-        <div class="form-group-checkbox">
-            <label>
-                <input type="checkbox" name="remember_me"> Remember me for 30 days
-            </label>
-        </div>
-
+        
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
-
-        <div class="form-footer">
-            <p>Don't have an account? <a href="/auth/register">Create account</a></p>
-        </div>
     </form>
+    
+    <div class="form-footer">
+        <p>Don't have an account? <a href="/auth/register">Sign up</a></p>
+    </div>
 </div>
 {% endblock %}
