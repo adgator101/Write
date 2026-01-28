@@ -12,6 +12,7 @@
         }
     ],
     "require": {
-        "twig/twig": "^3.0"
+        "twig/twig": "^3.0",
+        "ezyang/htmlpurifier": "^4.19"
     }
 }
