@@ -21,6 +21,8 @@ abstract class BaseController
 
     protected function render(string $template, array $data = []): void
     {
+        // Always include session data for navbar auth state
+        $data['session'] = $_SESSION ?? [];
         echo $this->templateEngine->render($template, $data);
     }
 

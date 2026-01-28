@@ -63,6 +63,26 @@ class UserController extends BaseController
         }
     }
 
+    public function logout()
+    {
+        
+        // Destroy the session cookie
+        if (ini_get("session.use_cookies")) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000,
+                $params["path"], $params["domain"],
+                $params["secure"], $params["httponly"]
+            );
+        }
+        
+        // Destroy the session
+        session_destroy();
+        
+        // Redirect to home page
+        header('Location: /');
+        exit();
+    }
+
     public function profile($id)
     {
         try {
@@ -70,7 +90,15 @@ class UserController extends BaseController
                 throw new ValidationException("Invalid user ID.");
             }
             $user = $this->userModel->read($id);
-            $this->templateEngine->render('users/profile.twig', ['user' => $user]);
+            
+            if (!$user) {
+                throw new ValidationException("User not found.");
+            }
+            
+            $this->render('users/profile.twig', [
+                'user' => $user,
+                'session' => $_SESSION
+            ]);
         } catch (\Throwable $e) {
             $this->handleException($e);
         }
