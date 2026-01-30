@@ -1,20 +1,114 @@
 {% extends "base.twig" %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ title }} - BlogSpace{% endblock %}
 
 {% block content %}
-<div class="hero">
-    <div class="container">
-        <h1>{{ heading }}</h1>
-        <p class="lead">{{ message }}</p>
-        <div class="cta-buttons">
-            <a href="/auth/register" class="btn btn-primary">Get Started</a>
-            <a href="/about" class="btn btn-secondary" style="margin-left: 1rem;">Learn More</a>
+<!-- Hero Section with Modern Editorial Design -->
+<div class="hero-modern">
+    <div class="hero-background"></div>
+    <div class="container hero-container">
+        <div class="hero-content">
+            <span class="hero-badge">The Modern Journal</span>
+            <h1 class="hero-title">Ideas that matter. <br>Stories that inspire.</h1>
+            <p class="hero-subtitle">Exploring the intersection of technology, culture, and creativity through the lens of our global community.</p>
+            {% if not session.user_id %}
+            <div class="hero-cta">
+                <a href="/auth/register" class="btn-hero btn-hero-primary">
+                    Start Writing
+                </a>
+                <a href="/about" class="btn-hero btn-hero-secondary">
+                    Read the Manifesto
+                </a>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>
 
-<div class="container">
+<div class="container main-container">
+    {% if blogs and blogs|length > 0 %}
+    <!-- Featured Post Spotlight -->
+    <div class="featured-section">
+        <span class="featured-label">Featured Spotlight</span>
+        {% include 'components/blog_card.twig' with {'blog': blogs[0], 'is_featured': true} %}
+    </div>
 
+    <div class="home-layout">
+        <!-- Main Content Area -->
+        <main class="home-main">
+            <div class="section-header-modern">
+                <div>
+                    <h2>Latest Stories</h2>
+                    <p>Discover fresh perspectives from our community</p>
+                </div>
+            </div>
+            
+            <div class="blog-grid-modern" id="blog-feed">
+                {% for blog in blogs|slice(1) %}
+                {% include 'components/blog_card.twig' with {'blog': blog} %}
+                {% endfor %}
+            </div>
+            
+            {% if blogs|length > 9 %}
+            <div class="load-more-container" id="load-more-container">
+                <button class="btn-load-more" id="load-more-btn">
+                    <span>Load More Stories</span>
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+            </div>
+            {% endif %}
+        </main>
+
+        <!-- Contextual Sidebar -->
+        <aside class="home-sidebar">
+            <!-- Search Widget -->
+            <div class="sidebar-section">
+                <h3 class="sidebar-title">Search Journal</h3>
+                <div class="search-container-sidebar">
+                    <div class="search-wrapper-sidebar">
+                        <svg class="search-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input type="text" id="search-input" class="search-input-modern" placeholder="Search stories..." autocomplete="off">
+                        <div id="autocomplete-results" class="autocomplete-dropdown"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- About Widget -->
+            <div class="sidebar-section">
+                <h3 class="sidebar-title">About the Journal</h3>
+                <p style="font-size: 0.9375rem; color: var(--text-secondary); line-height: 1.6;">BlogSpace is a digital publication dedicated to long-form stories, insightful deep-dives, and creative exploration. We believe in the power of words to change perspectives.</p>
+            </div>
+
+            <!-- Newsletter Widget (Mockup) -->
+            <div class="sidebar-section" style="background: var(--bg-elevated); padding: 1.5rem; border-radius: var(--radius-lg);">
+                <h3 class="sidebar-title" style="border-bottom: none; margin-bottom: 0.5rem;">The Weekly Digest</h3>
+                <p style="font-size: 0.8125rem; color: var(--text-secondary); margin-bottom: 1rem;">Join 5,000+ readers for our weekly curated newsletter.</p>
+                <div style="display: flex; gap: 0.5rem;">
+                    <input type="email" placeholder="Email address" style="flex: 1; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 0.875rem; background: var(--bg-card);">
+                    <button class="btn-primary btn-small" style="font-size: 0.75rem;">Join</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+    {% else %}
+    <div class="empty-state-modern" style="text-align: center; padding: 4rem; border: 2px dashed var(--border); border-radius: var(--radius-xl);">
+        <div class="empty-state-icon" style="font-size: 4rem; margin-bottom: 1.5rem;">📚</div>
+        <h3>The library is empty</h3>
+        <p>There are no stories published yet. Why not start the conversation?</p>
+        {% if session.user_id %}
+        <a href="/blogs/create" class="btn-hero btn-hero-primary" style="margin-top: 1rem;">Write a Post</a>
+        {% else %}
+        <a href="/auth/register" class="btn-hero btn-hero-primary" style="margin-top: 1rem;">Get Started</a>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/js/autoComplete.js"></script>
 {% endblock %}
