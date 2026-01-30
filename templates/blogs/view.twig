@@ -1,0 +1,318 @@
+{% extends "base.twig" %}
+
+{% block title %}{{ blog.title }} - BlogSpace{% endblock %}
+
+{% block stylesheets %}
+<!-- Include Quill stylesheet for content rendering -->
+<link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+
+<style>
+    body {
+        overflow-x: hidden;
+    }
+    
+    .main-content {
+        overflow-x: hidden;
+        padding: 0;
+    }
+    
+    .blog-article {
+        overflow-x: hidden;
+    }
+    
+    .blog-hero {
+        position: relative;
+        min-height: 500px;
+        display: flex;
+        align-items: flex-end;
+        margin: 0;
+        padding: 3rem 60px;
+        background: linear-gradient(to bottom, rgba(15, 23, 42, 0.4), rgba(15, 23, 42, 0.9)),
+                    url('{{ blog.thumbnail_url|default("https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=1600") }}') center/cover no-repeat;
+    }
+    
+    @media (min-width: 768px) {
+        .blog-hero {
+            min-height: 550px;
+            padding: 4rem 60px;
+            margin: 0;
+        }
+    }
+    
+    .blog-hero-content {
+        max-width: 800px;
+        width: 100%;
+        color: white;
+    }
+    
+    .blog-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .blog-tag {
+        display: inline-block;
+        padding: 0.4rem 1rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-radius: 4px;
+    }
+    
+    .blog-tag.primary {
+        background-color: #ea580c;
+        color: white;
+    }
+    
+    .blog-tag.secondary {
+        background-color: rgba(255, 255, 255, 0.15);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    
+    .blog-hero-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        line-height: 1.2;
+        margin-bottom: 1.5rem;
+        font-style: italic;
+    }
+    
+    @media (min-width: 768px) {
+        .blog-hero-title {
+            font-size: 3rem;
+        }
+    }
+    
+    .blog-hero-excerpt {
+        font-size: 1rem;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.9);
+        margin-bottom: 1.5rem;
+        max-width: 700px;
+    }
+    
+    .blog-meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem;
+        font-size: 0.875rem;
+        color: rgba(255, 255, 255, 0.8);
+    }
+    
+    .blog-meta-row svg {
+        width: 16px;
+        height: 16px;
+        opacity: 0.7;
+    }
+    
+    .meta-item {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    
+    .meta-divider {
+        color: rgba(255, 255, 255, 0.4);
+    }
+    
+    .blog-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .blog-breadcrumb a {
+        color: rgba(255, 255, 255, 0.8);
+    }
+    
+    .blog-breadcrumb a:hover {
+        color: white;
+    }
+    
+    /* Article Body */
+    .article-body {
+        padding: 3rem 60px;
+    }
+    
+    .author-box {
+        margin-top: 4rem;
+        padding: 2rem;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+    }
+    
+    .author-avatar {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.75rem;
+        font-weight: 700;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .author-info {
+        flex: 1;
+    }
+    
+    .author-info h4 {
+        font-size: 1.125rem;
+        font-weight: 600;
+        margin: 0 0 0.25rem 0;
+        color: var(--text-primary);
+    }
+    
+    .author-info p {
+        margin: 0;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+    
+    /* Comments Section */
+    .comments-section {
+        padding: 3rem 60px 4rem 60px;
+    }
+    
+    /* Content Separator */
+    .content-separator {
+        height: 2px;
+        background: var(--border);
+        margin: 3rem 0;
+        border: none;
+    }
+    
+    .content-heading {
+        font-weight: 700;
+        color: var(--text-primary);
+        padding: 12px 15px;
+        border-bottom: 2px solid var(--border);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<article class="blog-article">
+    <!-- Hero Section -->
+    <header class="blog-hero">
+        <div class="blog-hero-content">
+            <!-- Tags -->
+            <div class="blog-tags">
+                {% if blog.category %}
+                <span class="blog-tag primary">{{ blog.category|capitalize }}</span>
+                {% endif %}
+                <span class="blog-tag secondary">{{ blog.created_at|date('Y') }}</span>
+            </div>
+            
+            <!-- Title -->
+            <h1 class="blog-hero-title">{{ blog.title }}</h1>
+            
+            <!-- Excerpt -->
+            {% if blog.excerpt %}
+            <p class="blog-hero-excerpt">{{ blog.excerpt }}</p>
+            {% else %}
+            <p class="blog-hero-excerpt">{{ blog.content|striptags|slice(0, 200) }}...</p>
+            {% endif %}
+            
+            <!-- Meta Row -->
+            <div class="blog-meta-row">
+                <div class="meta-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    {{ blog.created_at|date('M d, Y') }}
+                </div>
+                <span class="meta-divider">•</span>
+                <div class="meta-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {{ (blog.content|length / 1000)|round(0, 'ceil') }} min read
+                </div>
+                <span class="meta-divider">•</span>
+                <div class="blog-breadcrumb">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <a href="/">Home</a> / 
+                    <a href="/">Blogs</a> / 
+                    <span>{{ blog.title|slice(0, 30) }}{% if blog.title|length > 30 %}...{% endif %}</span>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <!-- Article Content -->
+    <div class="article-body">
+        <h1 class="content-heading">Article</h1>
+        
+        <div class="article-content ql-editor">
+            {{ blog.content|raw }}
+        </div>
+        
+        <hr class="content-separator">
+        
+        <!-- Author Box -->
+        <div class="author-box">
+            <div class="author-avatar">{{ blog.author_name|default('A')|slice(0, 1)|upper }}</div>
+            <div class="author-info">
+                <h4>Written by {{ blog.author_name|default('Anonymous') }}</h4>
+                <p>Published on {{ blog.created_at|date('F j, Y') }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Comments Section -->
+    <section class="comments-section">
+        <h2>Comments ({{ comments|length }})</h2>
+        
+        {% if session.user_id %}
+        <form class="comment-form" method="POST" action="/blogs/{{ blog.id }}/comment">
+            <textarea name="content" placeholder="Share your thoughts..." required></textarea>
+            <button type="submit" class="btn btn-primary">Post Comment</button>
+        </form>
+        {% else %}
+        <p style="margin-bottom: 2rem; color: var(--text-secondary);">
+            <a href="/auth/login" style="color: var(--primary);">Sign in</a> to leave a comment.
+        </p>
+        {% endif %}
+        
+        <div class="comments-list">
+            {% if comments|length > 0 %}
+                {% for comment in comments %}
+                <div class="comment">
+                    <div class="comment-header">
+                        <div class="comment-avatar">{{ comment.username|default('A')|slice(0, 1)|upper }}</div>
+                        <div>
+                            <strong>{{ comment.username|default('Anonymous') }}</strong>
+                            <span style="color: var(--text-secondary); font-size: 0.875rem; margin-left: 0.5rem;">
+                                {{ comment.created_at|date('M j, Y') }}
+                            </span>
+                        </div>
+                    </div>
+                    <p class="comment-body">{{ comment.content|e }}</p>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="color: var(--text-secondary); text-align: center; padding: 2rem;">
+                    No comments yet. Be the first to share your thoughts!
+                </p>
+            {% endif %}
+        </div>
+    </section>
+</article>
+{% endblock %}

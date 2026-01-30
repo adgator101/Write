@@ -1,0 +1,80 @@
+{% extends "dashboard_base.twig" %}
+
+{% block title %}Edit Post - BlogSpace{% endblock %}
+
+{% set active_page = 'edit' %}
+
+{% block dashboard_content %}
+<div class="dashboard-header">
+    <h1>Edit Post</h1>
+</div>
+
+<div class="form-container" style="max-width: 100%; margin: 0;">
+    {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+    
+    <form method="POST" action="/blogs/{{ blog.id }}/edit">
+        <div class="form-group">
+            <label for="title">Title</label>
+            <input type="text" class="form-control" id="title" name="title" 
+                   value="{{ blog.title }}" required maxlength="255">
+        </div>
+        
+        <div class="form-group">
+            <label for="excerpt">Excerpt (Optional)</label>
+            <input type="text" class="form-control" id="excerpt" name="excerpt" 
+                   value="{{ blog.excerpt|default('') }}" maxlength="300"
+                   placeholder="A brief summary that appears in the feed...">
+            <span class="form-hint">If left empty, the first 150 characters of content will be used.</span>
+        </div>
+        
+        <div class="form-group">
+            <label for="content">Content</label>
+            <div id="quill-editor" style="background: var(--bg-card); min-height: 400px;"></div>
+            <textarea class="form-control" id="content" name="content" 
+                      style="display: none;" required>{{ blog.content }}</textarea>
+        </div>
+        
+        <div class="form-group">
+            <label for="thumbnail_url">Featured Image URL (Optional)</label>
+            <input type="url" class="form-control" id="thumbnail_url" name="thumbnail_url" 
+                   value="{{ blog.thumbnail_url|default('') }}" 
+                   placeholder="https://example.com/image.jpg">
+        </div>
+        
+        <div class="form-group">
+            <label for="category">Category (Optional)</label>
+            <select class="form-control" id="category" name="category">
+                <option value="">Select a category...</option>
+                <option value="technology" {{ blog.category == 'technology' ? 'selected' : '' }}>Technology</option>
+                <option value="lifestyle" {{ blog.category == 'lifestyle' ? 'selected' : '' }}>Lifestyle</option>
+                <option value="travel" {{ blog.category == 'travel' ? 'selected' : '' }}>Travel</option>
+                <option value="food" {{ blog.category == 'food' ? 'selected' : '' }}>Food</option>
+                <option value="business" {{ blog.category == 'business' ? 'selected' : '' }}>Business</option>
+                <option value="other" {{ blog.category == 'other' ? 'selected' : '' }}>Other</option>
+            </select>
+        </div>
+        
+        <div class="form-actions">
+            <a href="/blogs/{{ blog.id }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Update Post</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Include Quill stylesheet -->
+<link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+
+<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+<script src="/js/quill-handler.js"></script>
+<script>
+    // Initialize Quill when DOM is ready
+    document.addEventListener('DOMContentLoaded', function() {
+        const existingContent = document.getElementById('content').value;
+        initializeQuillEditor(existingContent);
+    });
+</script>
+{% endblock %}
