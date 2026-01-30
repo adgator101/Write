@@ -44,7 +44,7 @@ if (searchInput && searchResults) {
 
 function renderAutocomplete(blogs) {
     const html = blogs.slice(0, 5).map(blog => `
-        <a href="/blogs/${blog.id}" class="autocomplete-item">
+        <a href="/blogs/${blog.slug || blog.id}" class="autocomplete-item">
                 <img
                     class="autocomplete-image"
                     src="${escapeHtml(blog.thumbnail_url)}"
