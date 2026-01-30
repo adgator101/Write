@@ -3,7 +3,8 @@ USE blogManagement;
 
 CREATE TABLE user(
     id int PRIMARY KEY AUTO_INCREMENT,
-    username varchar(50) NOT NULL,
+    avatar_url varchar(255),
+    username varchar(50) NOT NULL UNIQUE,
     email varchar(100) NOT NULL UNIQUE,
     password varchar(255) NOT NULL,
     bio TEXT,
