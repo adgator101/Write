@@ -9,6 +9,7 @@ use Aaditya\Cms\Exceptions\ValidationException;
 use Aaditya\Cms\Exceptions\AuthenticationException;
 use Aaditya\Cms\Models\Blog;
 use Aaditya\Cms\Models\Comment;
+use Aaditya\Cms\Models\User;
 
 class BlogController extends BaseController
 {
@@ -16,14 +17,18 @@ class BlogController extends BaseController
     protected $blogModel;
     /** @var Comment */
     protected $commentModel;
+    /** @var User */
+    protected $userModel;
+    
     public $validator;
     public $htmlSanitizer;
 
-    public function __construct($templateEngine, $blogModel, $commentModel = null)
+    public function __construct($templateEngine, $blogModel, $commentModel = null, $userModel = null)
     {
         parent::__construct($templateEngine);
         $this->blogModel = $blogModel;
         $this->commentModel = $commentModel ?: new Comment();
+        $this->userModel = $userModel ?: new User();
         $this->validator = new Validator();
         $this->htmlSanitizer = new HtmlSanitizer();
     }
@@ -31,41 +36,80 @@ class BlogController extends BaseController
     public function index()
     {
         try {
-            $blogs = $this->blogModel->getAllBlogs();
-            $this->render('blogs/index.twig', ['blogs' => $blogs]);
-        } catch (\Throwable $e) {
-            $this->handleException($e);
-        }
-    }
-
-    public function view($id)
-    {
-        try {
-            if (!is_numeric($id) || $id <= 0) {
-                throw new ValidationException("Invalid blog ID.");
-            }
-            $blog = $this->blogModel->read($id);
+            $userId = $_SESSION['user_id'] ?? null;
+            $feedType = $_GET['feed'] ?? 'for_you';
             
-            if (!$blog) {
-                throw new ValidationException("Blog not found.");
+            if ($feedType === 'following' && $userId) {
+                $blogs = $this->blogModel->getFollowingBlogs($userId);
+            } else {
+                $blogs = $this->blogModel->getAllBlogs($userId);
             }
             
-            // Get comments for this blog
-            $comments = [];
-            try {
-                $comments = $this->commentModel->getCommentsByBlogId($id);
-            } catch (\Exception $e) {
-                $comments = [];
-            }
-            
-            $this->render('blogs/view.twig', [
-                'blog' => $blog, 
-                'comments' => $comments
+            $this->render('blogs/index.twig', [
+                'blogs' => $blogs,
+                'current_feed' => $feedType
             ]);
         } catch (\Throwable $e) {
             $this->handleException($e);
         }
     }
+
+    public function view($identifier)
+    {
+        try {
+            // Identifier can be ID or Slug
+            $blog = $this->blogModel->read($identifier);
+            
+            if (!$blog) {
+                http_response_code(404);
+                $this->render('errors/404.twig');
+                return;
+            }
+
+            // Redirect numeric ID to Slug for canonical URL (optional but cleaner)
+            if (is_numeric($identifier) && !empty($blog['slug'])) {
+               header("Location: /blogs/" . $blog['slug']);
+               exit;
+            }
+
+            $comments = $this->commentModel->getCommentsByBlogId($blog['id']);
+            
+            $currentUserId = $_SESSION['user_id'] ?? null;
+            $isOwner = $currentUserId == $blog['user_id'];
+            $isSaved = $currentUserId ? $this->blogModel->isSaved($currentUserId, $blog['id']) : false;
+            $isLiked = $currentUserId ? $this->blogModel->isLiked($currentUserId, $blog['id']) : false;
+            $isFollowing = false;
+            
+            if ($currentUserId && !$isOwner) {
+                $isFollowing = $this->userModel->isFollowing($currentUserId, $blog['user_id']);
+            }
+
+            // Fetch sidebar data
+            $categories = $this->blogModel->getAllCategories();
+            $userStats = ($currentUserId && $this->userModel) ? $this->userModel->getUserStats($currentUserId) : null;
+
+            // Fetch "More from Author"
+            $moreFromAuthor = $this->blogModel->getOtherBlogsByAuthor($blog['user_id'], $blog['id']);
+
+            $this->render('blogs/view.twig', [
+                'blog' => $blog, 
+                'comments' => $comments,
+                'is_owner' => $isOwner,
+                'is_saved' => $isSaved,
+                'is_liked' => $isLiked,
+                'is_following' => $isFollowing,
+                'categories' => $categories,
+                'user_stats' => $userStats,
+                'more_from_author' => $moreFromAuthor
+            ]);
+        } catch (\Throwable $e) {
+            $this->handleException($e);
+        }
+    }
+
+
+    // Method removed: public function byTag($tag)
+
 
     public function create($data = null)
     {
@@ -91,6 +135,8 @@ class BlogController extends BaseController
             $data['content'] = $this->htmlSanitizer->clean($data['content']);
             $data['user_id'] = $_SESSION['user_id'];
             $data['thumbnail_url'] = isset($data['thumbnail_url']) ? $this->validator->sanitizeString($data['thumbnail_url']) : '';
+            $data['category'] = !empty($data['category']) ? $this->validator->sanitizeString($data['category']) : 'General';
+            $data['excerpt'] = !empty($data['excerpt']) ? $this->validator->sanitizeString($data['excerpt']) : substr(strip_tags($data['content']), 0, 150);
 
             if (strlen($data['title']) < 3 || strlen($data['title']) > 255) {
                 throw new ValidationException("Title must be between 3 and 255 characters.");
@@ -119,21 +165,24 @@ class BlogController extends BaseController
         }
     }
 
-    public function edit($id, $data = null)
+    public function edit($identifier, $data = null)
     {
+        // Resolve Blog
+        try {
+            $blog = $this->blogModel->read($identifier);
+            if (!$blog) {
+                http_response_code(404);
+                throw new ValidationException("Blog not found.");
+            }
+            $id = $blog['id'];
+        } catch (\Throwable $e) {
+             $this->handleException($e);
+             return; // Stop if read fails
+        }
+
         // GET request - show edit form
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             try {
-                if (!is_numeric($id) || $id <= 0) {
-                    throw new ValidationException("Invalid blog ID.");
-                }
-                
-                $blog = $this->blogModel->read($id);
-                
-                if (!$blog) {
-                    throw new ValidationException("Blog not found.");
-                }
-                
                 // Check if user owns the blog
                 if (!isset($_SESSION['user_id']) || $blog['user_id'] != $_SESSION['user_id']) {
                     throw new AuthenticationException("You don't have permission to edit this blog.");
@@ -151,19 +200,9 @@ class BlogController extends BaseController
 
         // POST request - process blog update
         try {
-            if (!is_numeric($id) || $id <= 0) {
-                throw new ValidationException("Invalid blog ID.");
-            }
-
             // Check if user is authenticated
             if (!isset($_SESSION['user_id'])) {
                 throw new AuthenticationException("You must be logged in to edit a blog.");
-            }
-
-            $blog = $this->blogModel->read($id);
-            
-            if (!$blog) {
-                throw new ValidationException("Blog not found.");
             }
             
             // Check if user owns the blog
@@ -178,6 +217,8 @@ class BlogController extends BaseController
             $data['title'] = $this->validator->sanitizeString($data['title']);
             $data['content'] = $this->htmlSanitizer->clean($data['content']);
             $data['thumbnail_url'] = isset($data['thumbnail_url']) ? $this->validator->sanitizeString($data['thumbnail_url']) : '';
+            $data['category'] = !empty($data['category']) ? $this->validator->sanitizeString($data['category']) : 'General';
+            $data['excerpt'] = !empty($data['excerpt']) ? $this->validator->sanitizeString($data['excerpt']) : substr(strip_tags($data['content']), 0, 150);
 
             if (strlen($data['title']) < 3 || strlen($data['title']) > 255) {
                 throw new ValidationException("Title must be between 3 and 255 characters.");
@@ -188,7 +229,7 @@ class BlogController extends BaseController
             }
 
             $updatedBlog = $this->blogModel->update($id, $data);
-            $this->render('blogs/success.twig', ['message' => 'Blog updated successfully!', 'blog_id' => $id]);
+            $this->render('blogs/success.twig', ['message' => 'Blog updated successfully!', 'blog_id' => $blog['slug'] ?? $id]);
         } catch (ValidationException $ve) {
             $this->render('blogs/edit.twig', [
                 'error' => $ve->getMessage(),
@@ -208,39 +249,7 @@ class BlogController extends BaseController
         }
     }
 
-    public function delete($id)
-    {
-        try {
-            if (!is_numeric($id) || $id <= 0) {
-                throw new ValidationException("Invalid blog ID.");
-            }
 
-            // Check if user is authenticated
-            if (!isset($_SESSION['user_id'])) {
-                throw new AuthenticationException("You must be logged in to delete a blog.");
-            }
-
-            $blog = $this->blogModel->read($id);
-            
-            if (!$blog) {
-                throw new ValidationException("Blog not found.");
-            }
-            
-            // Check if user owns the blog
-            if ($blog['user_id'] != $_SESSION['user_id']) {
-                throw new AuthenticationException("You don't have permission to delete this blog.");
-            }
-
-            $this->blogModel->delete($id);
-            $this->render('blogs/success.twig', ['message' => 'Blog deleted successfully!']);
-        } catch (AuthenticationException $ae) {
-            http_response_code(401);
-            $this->render('errors/401.twig', ['error' => $ae->getMessage()]);
-            return;
-        } catch (\Throwable $e) {
-            $this->handleException($e);
-        }
-    }
 
     public function userBlogs($userId)
     {
@@ -274,23 +283,73 @@ class BlogController extends BaseController
         }
     }
 
-    public function addComment($blogId, $data = null)
+    public function delete($identifier)
     {
         try {
-            if (!is_numeric($blogId) || $blogId <= 0) {
-                throw new ValidationException("Invalid blog ID.");
+            if (!isset($_SESSION['user_id'])) {
+                 header("Location: /auth/login");
+                 exit;
             }
 
+            $blog = $this->blogModel->read($identifier);
+            if (!$blog) {
+                 http_response_code(404);
+                 $this->render('errors/404.twig');
+                 return;
+            }
+            
+            // Check ownership
+            if ($blog['user_id'] != $_SESSION['user_id']) {
+                 http_response_code(403);
+                 $this->render('errors/400.twig', ['message' => 'Unauthorized']);
+                 return;
+            }
+
+            $this->blogModel->delete($blog['id']);
+            
+            // Redirect to user's stories or home
+            header("Location: /me/stories");
+            exit;
+        } catch (\Throwable $e) {
+            $this->handleException($e);
+        }
+    }
+
+    public function byTag($tag)
+    {
+        try {
+            $decodedTag = urldecode($tag);
+            $blogs = $this->blogModel->getBlogsByCategory($decodedTag);
+            
+            $categories = $this->blogModel->getAllCategories(); // Fetch categories for sidebar
+
+            $this->render('home/index.twig', [
+                'blogs' => $blogs, 
+                'current_feed' => 'tag', 
+                'title' => 'Topic: ' . ucfirst($decodedTag),
+                'heading' => 'Topic: ' . ucfirst($decodedTag),
+                'categories' => $categories,
+                'user_stats' => (isset($_SESSION['user_id']) && $this->userModel) ? $this->userModel->getUserStats($_SESSION['user_id']) : null
+            ]);
+        } catch (\Throwable $e) {
+            $this->handleException($e);
+        }
+    }
+
+    public function addComment($identifier, $data = null)
+    {
+        try {
             // Check if user is authenticated
             if (!isset($_SESSION['user_id'])) {
                 throw new AuthenticationException("You must be logged in to comment.");
             }
 
-            // Verify the blog exists
-            $blog = $this->blogModel->read($blogId);
+            // Verify the blog exists and resolve ID
+            $blog = $this->blogModel->read($identifier);
             if (!$blog) {
                 throw new ValidationException("Blog not found.");
             }
+            $blogId = $blog['id'];
 
             if (empty($data['content'])) {
                 throw new ValidationException("Comment content is required.");
@@ -309,7 +368,8 @@ class BlogController extends BaseController
             $this->commentModel->create($commentData);
             
             // Redirect back to blog view
-            header("Location: /blogs/{$blogId}");
+            $redirectSlug = $blog['slug'] ?? $blogId;
+            header("Location: /blogs/{$redirectSlug}");
             exit();
         } catch (AuthenticationException $ae) {
             http_response_code(401);
@@ -349,6 +409,154 @@ class BlogController extends BaseController
             echo json_encode(['blogs' => $blogs]);
         } catch (\Throwable $e) {
             $this->handleException($e);
+        }
+    }
+
+
+    public function toggleSave($identifier)
+    {
+        try {
+            if (!isset($_SESSION['user_id'])) {
+                if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest') {
+                    header('Content-Type: application/json');
+                    http_response_code(401);
+                    echo json_encode(['status' => 'error', 'message' => 'Login required']);
+                    return;
+                }
+                header("Location: /auth/login");
+                exit;
+            }
+
+            $blog = $this->blogModel->read($identifier);
+            if (!$blog) {
+                 http_response_code(404);
+                 exit;
+            }
+
+            $isSaved = $this->blogModel->toggleSave($_SESSION['user_id'], $blog['id']);
+            
+            if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest' || isset($_GET['ajax'])) {
+                header('Content-Type: application/json');
+                echo json_encode(['status' => 'success', 'is_saved' => $isSaved]);
+                return;
+            }
+            
+            // Fallback for non-JS
+            header("Location: " . $_SERVER['HTTP_REFERER']);
+        } catch (\Throwable $e) {
+            if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest') {
+                 header('Content-Type: application/json');
+                 http_response_code(500);
+                 echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+                 return;
+            }
+            $this->handleException($e);
+        }
+    }
+
+    public function toggleLike($identifier)
+    {
+        try {
+            if (!isset($_SESSION['user_id'])) {
+                if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest') {
+                    header('Content-Type: application/json');
+                    http_response_code(401);
+                    echo json_encode(['status' => 'error', 'message' => 'Login required']);
+                    return;
+                }
+                header("Location: /auth/login");
+                exit;
+            }
+
+            $blog = $this->blogModel->read($identifier);
+            if (!$blog) {
+                 http_response_code(404);
+                 exit;
+            }
+
+            $result = $this->blogModel->toggleLike($_SESSION['user_id'], $blog['id']);
+            
+            if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest' || isset($_GET['ajax'])) {
+                header('Content-Type: application/json');
+                echo json_encode([
+                    'status' => 'success', 
+                    'is_liked' => $result['is_liked'],
+                    'count' => $result['count']
+                ]);
+                return;
+            }
+            header("Location: " . $_SERVER['HTTP_REFERER']);
+        } catch (\Throwable $e) {
+            $this->handleException($e);
+        }
+    }
+
+    public function myStories()
+    {
+        try {
+             if (!isset($_SESSION['user_id'])) {
+                header("Location: /auth/login");
+                exit;
+            }
+            $blogs = $this->blogModel->getBlogsByUserId($_SESSION['user_id']);
+            
+            // Fetch sidebar data
+            $categories = $this->blogModel->getAllCategories();
+            $userStats = $this->userModel->getUserStats($_SESSION['user_id']);
+
+            $this->render('blogs/user_stories.twig', [
+                'blogs' => $blogs, 
+                'page_title' => 'Your Stories',
+                'categories' => $categories,
+                'user_stats' => $userStats
+            ]);
+        } catch (\Throwable $e) {
+            $this->handleException($e);
+        }
+    }
+
+    public function savedStories()
+    {
+        try {
+             if (!isset($_SESSION['user_id'])) {
+                header("Location: /auth/login");
+                exit;
+            }
+            $blogs = $this->blogModel->getSavedBlogs($_SESSION['user_id']);
+            
+            // Fetch sidebar data
+            $categories = $this->blogModel->getAllCategories();
+            $userStats = $this->userModel->getUserStats($_SESSION['user_id']);
+
+            $this->render('blogs/user_stories.twig', [
+                'blogs' => $blogs, 
+                'page_title' => 'Saved Stories',
+                'categories' => $categories,
+                'user_stats' => $userStats
+            ]);
+        } catch (\Throwable $e) {
+            $this->handleException($e);
+        }
+    }
+
+    public function stats()
+    {
+        try {
+             if (!isset($_SESSION['user_id'])) {
+                header("Location: /auth/login");
+                exit;
+            }
+            
+            // Fetch sidebar data
+            $categories = $this->blogModel->getAllCategories();
+            $userStats = $this->userModel->getUserStats($_SESSION['user_id']);
+
+            $this->render('blogs/stats.twig', [
+                'categories' => $categories,
+                'user_stats' => $userStats
+            ]);
+        } catch (\Throwable $e) {
+             $this->handleException($e);
         }
     }
 }
