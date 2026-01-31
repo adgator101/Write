@@ -7,17 +7,21 @@ use Aaditya\Cms\Utils\Validator;
 use Aaditya\Cms\Exceptions\ValidationException;
 use Aaditya\Cms\Exceptions\AuthenticationException;
 use Aaditya\Cms\Models\User;
+use Aaditya\Cms\Models\Blog;
 
 class UserController extends BaseController
 {
     /** @var User */
     protected $userModel;
+    /** @var Blog */
+    protected $blogModel;
     public $validator;
 
-    public function __construct($templateEngine, $userModel)
+    public function __construct($templateEngine, $userModel, $blogModel = null)
     {
         parent::__construct($templateEngine);
         $this->userModel = $userModel;
+        $this->blogModel = $blogModel;
         $this->validator = new Validator();
     }
 
@@ -47,7 +51,10 @@ class UserController extends BaseController
                 $_SESSION['user_email'] = $user['email'] ?? null;
                 $_SESSION['username'] = $user['username'] ?? null;
 
-                $this->render('users/success.twig', ['message' => 'Login successful!', 'user_id' => $user['id']]);
+                // Check for redirect URL
+                $redirect = $_GET['redirect'] ?? '/';
+                header('Location: ' . $redirect);
+                exit;
             } else {
                 // Keeps user on login page and show error message
                 http_response_code(401);
@@ -83,22 +90,98 @@ class UserController extends BaseController
         exit();
     }
 
-    public function profile($id)
+    public function profile($identifier)
     {
         try {
-            if (!is_numeric($id) || $id <= 0) {
-                throw new ValidationException("Invalid user ID.");
+            $user = null;
+            
+            if (is_numeric($identifier)) {
+                $user = $this->userModel->read($identifier);
+            } else {
+                // Handle @ prefix if present
+                $username = ltrim(urldecode($identifier), '@');
+                $user = $this->userModel->findByUsername($username);
             }
-            $user = $this->userModel->read($id);
             
             if (!$user) {
-                throw new ValidationException("User not found.");
+                // Handle not found
+                http_response_code(404);
+                $this->render('errors/404.twig');
+                return;
             }
             
+            // Get user's blogs using the blog model
+            $blogs = [];
+            if ($this->blogModel) {
+                $blogs = $this->blogModel->getBlogsByUserId($user['id']);
+            }
+            
+            $currentUserId = $_SESSION['user_id'] ?? null;
+            $isFollowing = false;
+            if ($currentUserId && $currentUserId != $user['id']) {
+                $isFollowing = $this->userModel->isFollowing($currentUserId, $user['id']);
+            }
+
+            // Fetch sidebar data (Logged in user stats)
+            $categories = ($this->blogModel) ? $this->blogModel->getAllCategories() : [];
+            $loginUserStats = ($currentUserId) ? $this->userModel->getUserStats($currentUserId) : null;
+
             $this->render('users/profile.twig', [
                 'user' => $user,
-                'session' => $_SESSION
+                'blogs' => $blogs,
+                'is_owner' => ($currentUserId && $currentUserId == $user['id']),
+                'is_following' => $isFollowing,
+                'categories' => $categories,
+                'user_stats' => $loginUserStats 
             ]);
+        } catch (\Throwable $e) {
+            $this->handleException($e);
+        }
+    }
+
+    public function toggleFollow($identifier)
+    {
+        try {
+            if (!isset($_SESSION['user_id'])) {
+                if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest') {
+                    header('Content-Type: application/json');
+                    http_response_code(401);
+                    echo json_encode(['status' => 'error', 'message' => 'Login required']);
+                    return;
+                }
+                header("Location: /auth/login");
+                exit;
+            }
+
+            // Identifier is user ID
+            $followedId = $identifier;
+            if (!$followedId) {
+                http_response_code(404);
+                exit;
+            }
+            
+            $result = $this->userModel->toggleFollow($_SESSION['user_id'], $followedId);
+            
+             if (!$result) {
+                 // Self follow attempt
+                 if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest') {
+                    echo json_encode(['status' => 'error', 'message' => 'Cannot follow oneself']);
+                    return;
+                 }
+                 header("Location: " . $_SERVER['HTTP_REFERER']);
+                 exit;
+             }
+
+            if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest' || isset($_GET['ajax'])) {
+                header('Content-Type: application/json');
+                echo json_encode([
+                    'status' => 'success', 
+                    'is_following' => $result['is_following'],
+                    'followers_count' => $result['followers_count']
+                ]);
+                return;
+            }
+            header("Location: " . $_SERVER['HTTP_REFERER']);
         } catch (\Throwable $e) {
             $this->handleException($e);
         }
@@ -178,12 +261,31 @@ class UserController extends BaseController
         }
     }
 
-    public function updateUser($id, $data)
+    public function edit($id, $data = null)
     {
-        try {
-            if (!is_numeric($id) || $id <= 0) {
-                throw new ValidationException("Invalid user ID.");
+        // Authorization
+        if (!isset($_SESSION['user_id']) || $_SESSION['user_id'] != $id) {
+             header('Location: /auth/login');
+             exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+            try {
+                $user = $this->userModel->read($id);
+                if (!$user) {
+                    http_response_code(404);
+                    $this->render('errors/404.twig');
+                    return;
+                }
+                $this->render('users/edit.twig', ['user' => $user]);
+            } catch (\Throwable $e) {
+                $this->handleException($e);
             }
+            return;
+        }
+
+        // Handle POST update
+        try {
             if (isset($data['username'])) {
                 $data['username'] = $this->validator->sanitizeString($data['username']);
                 if (!$this->validator->validateName($data['username'])) {
@@ -196,16 +298,34 @@ class UserController extends BaseController
                     throw new ValidationException("Invalid email format.");
                 }
             }
-            if (isset($data['password'])) {
-                if (!$this->validator->validatePassword($data['password'])) {
-                    throw new ValidationException("Password must be at least 8 characters long and include at least one letter and one number.");
+
+            if (isset($data['bio'])) {
+                $data['bio'] = $this->validator->sanitizeString($data['bio']);
+                if (strlen($data['bio']) > 160) {
+                     throw new ValidationException("Bio must be less than 160 characters.");
                 }
-                $data['password'] = password_hash($data['password'], PASSWORD_BCRYPT);
             }
+            
+            // Remove non-updateable fields or empty password fields
+            unset($data['new_password']);
+            unset($data['confirm_password']);
+            unset($data['current_password']);
+            
+            // If just updating info without password
+            $this->userModel->update($id, $data);
 
-            $user = $this->userModel->update($id, $data);
+            if (isset($data['username'])) {
+                $_SESSION['username'] = $data['username'];
+            }
+            
+            // Redirect to profile
+            $updatedUser = $this->userModel->read($id);
+            header('Location: /@' . $updatedUser['username']);
+            exit;
 
-            $this->templateEngine->render('user_updated.twig', ['user' => $user]);
+        } catch (ValidationException $ve) {
+             $user = $this->userModel->read($id);
+             $this->render('users/edit.twig', ['user' => $user, 'error' => $ve->getMessage()]);
         } catch (\Throwable $e) {
             $this->handleException($e);
         }
