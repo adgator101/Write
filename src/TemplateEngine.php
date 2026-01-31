@@ -17,6 +17,8 @@ class TemplateEngine
             'auto_reload' => true,
             'debug' => true,
         ]);
+        
+        $this->twig->addGlobal('current_uri', $_SERVER['REQUEST_URI'] ?? '/');
     }
 
     public function render(string $template, array $data = []): string
