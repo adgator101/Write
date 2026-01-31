@@ -1,0 +1,187 @@
+<div class="story-card">
+    <div class="story-header">
+        <span class="story-date">{{ blog.created_at|date("M j, Y") }}</span>
+        {% if is_owner %}
+        <div class="dropdown">
+            <button class="icon-btn" onclick="toggleDropdown(this)">•••</button>
+            <div class="dropdown-menu">
+                <a href="/blogs/edit/{{ blog.id }}" class="dropdown-item">Edit Story</a>
+                <a href="/blogs/stats/{{ blog.id }}" class="dropdown-item">View Stats</a>
+                <div class="dropdown-divider"></div>
+                <form action="/blogs/delete/{{ blog.id }}" method="POST" onsubmit="return confirm('Are you sure?')">
+                     <!-- CSRF token should be here -->
+                    <button type="submit" class="dropdown-item text-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <a href="/blogs/{{ blog.slug ?? blog.id }}" class="story-body">
+        <h3 class="story-title">{{ blog.title }}</h3>
+        <p class="story-excerpt">{{ blog.excerpt ?: blog.content|striptags|slice(0, 100) ~ '...' }}</p>
+    </a>
+
+    <div class="story-footer">
+        <div class="story-stats">
+            <span class="stat-item">{{ blog.view_count ?? 0 }} views</span>
+            <span class="dot">·</span>
+            <span class="stat-item">{{ blog.likes_count ?? 0 }} likes</span>
+            <span class="dot">·</span>
+            <span class="stat-item">{{ blog.comments_count ?? 0 }} comments</span>
+        </div>
+        
+        <div class="story-status">
+            {% if blog.published ?? true %}
+                 <span class="badge badge-published">Published</span>
+            {% else %}
+                 <span class="badge badge-draft">Draft</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.story-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    position: relative;
+}
+
+.story-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.story-date {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--text-muted);
+}
+
+.story-body {
+    text-decoration: none;
+    display: block;
+    margin-bottom: 1.5rem;
+}
+
+.story-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.story-excerpt {
+    font-family: var(--font-serif);
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin: 0;
+}
+
+.story-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+}
+
+.story-stats {
+    color: var(--text-muted);
+}
+
+.badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.badge-published {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.badge-draft {
+    background: var(--bg-muted);
+    color: var(--text-secondary);
+}
+
+/* Dropdown styles */
+.dropdown {
+    position: relative;
+}
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+    width: 160px;
+    z-index: 10;
+}
+.dropdown.active .dropdown-menu {
+    display: block;
+}
+.dropdown-item {
+    display: block;
+    padding: 0.5rem 1rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.9rem;
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+}
+.dropdown-item:hover {
+    background: var(--bg-elevated);
+}
+.text-danger {
+    color: var(--danger);
+}
+.dropdown-divider {
+    height: 1px;
+    background: var(--border-light);
+    margin: 4px 0;
+}
+</style>
+
+<script>
+function toggleDropdown(btn) {
+    const parent = btn.closest('.dropdown');
+    // Close others
+    document.querySelectorAll('.dropdown.active').forEach(d => {
+        if (d !== parent) d.classList.remove('active');
+    });
+    parent.classList.toggle('active');
+}
+
+// Close when clicking outside
+window.addEventListener('click', function(e) {
+    if (!e.target.closest('.dropdown')) {
+        document.querySelectorAll('.dropdown.active').forEach(d => {
+            d.classList.remove('active');
+        });
+    }
+});
+</script>

@@ -1,0 +1,158 @@
+<article class="article-card">
+    <div class="article-content">
+        <div class="article-meta-top">
+            <div class="author-info">
+                <!-- Assuming blog.author_name exists or user relation is loaded -->
+                 <span class="author-name">{{ blog.username ?? 'Unknown Author' }}</span>
+            </div>
+            <span class="meta-dot">·</span>
+            <span class="article-date">{{ blog.created_at|date("M j") }}</span>
+            <span class="meta-dot">·</span>
+            <span class="read-time">{{ blog.read_time ?? '5 min' }} read</span>
+        </div>
+        
+        <a href="/blogs/{{ blog.slug ?? blog.id }}" class="article-link">
+            <h2 class="article-title">{{ blog.title }}</h2>
+            <p class="article-excerpt">
+                {{ blog.excerpt ?: blog.content|striptags|slice(0, 150) ~ '...' }}
+            </p>
+        </a>
+
+        <div class="article-footer">
+            <div class="article-tags">
+                <span class="tag-pill">{{ blog.category ?? 'General' }}</span>
+            </div>
+            <div class="article-actions">
+                <button class="action-btn save-btn {{ blog.is_saved ? 'saved' : '' }}" aria-label="Save" data-blog-slug="{{ blog.slug|default(blog.id) }}" onclick="toggleSave(this)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    {% if blog.thumbnail_url %}
+    <div class="article-thumbnail">
+        <a href="/blogs/{{ blog.id }}">
+            <img src="{{ blog.thumbnail_url }}" alt="{{ blog.title }}" loading="lazy">
+        </a>
+    </div>
+    {% endif %}
+</article>
+
+<style>
+.article-card {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding-bottom: 2rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid rgba(0,0,0,0.1); /* Slightly clearer border */
+}
+
+@media (min-width: 640px) {
+    .article-card {
+        grid-template-columns: 1fr 200px;
+        align-items: center;
+    }
+}
+
+.article-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.article-meta-top {
+    display: flex;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+.author-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.meta-dot {
+    margin: 0 0.5rem;
+    font-weight: bold;
+}
+
+.article-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.article-title {
+    font-size: 1.35rem; /* Larger */
+    font-weight: 800; /* Bolder */
+    color: #000; /* Pure black for high contrast */
+    line-height: 1.25;
+    margin-bottom: 0.5rem;
+    font-family: var(--font-sans);
+}
+
+html[data-theme='dark'] .article-title {
+    color: #fff;
+}
+
+.article-excerpt {
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    color: var(--text-primary); /* Better readability than muted */
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+    opacity: 0.85; /* Slight opacity but readable */
+}
+
+.article-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+}
+
+.tag-pill {
+    background: #f0f0f0;
+    border-radius: 9999px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #333;
+    transition: background 0.2s;
+}
+
+html[data-theme='dark'] .tag-pill {
+    background: #333;
+    color: #eee;
+}
+
+.action-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0.25rem;
+    transition: color 0.2s;
+}
+
+.action-btn:hover {
+    color: var(--text-primary);
+}
+
+.article-thumbnail img {
+    width: 100%;
+    height: 134px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.05);
+}
+</style>
