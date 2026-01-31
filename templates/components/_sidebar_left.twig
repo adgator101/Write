@@ -1,0 +1,148 @@
+<aside class="sidebar-left">
+    {% if session.user_id %}
+    <div class="user-stats-list">
+        <div class="stat-row">
+            <span class="stat-label">Stories</span>
+            <span class="stat-value">{{ user_stats.stories_count ?? 0 }}</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Followers</span>
+            <span class="stat-value">{{ user_stats.followers_count ?? 0 }}</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Following</span>
+            <span class="stat-value">{{ user_stats.following_count ?? 0 }}</span>
+        </div>
+    </div>
+    
+    <div class="sidebar-divider"></div>
+    {% endif %}
+
+    <nav class="sidebar-menu">
+        <a href="/" class="menu-item {% if current_uri == '/' %}active{% endif %}">
+            <span class="menu-text">Home</span>
+        </a>
+        {% if session.user_id %}
+        <a href="/me/stories" class="menu-item {% if '/me/stories' in current_uri %}active{% endif %}">
+            <span class="menu-text">Your Stories</span>
+        </a>
+        {# <a href="/me/stats" class="menu-item {% if '/me/stats' in current_uri %}active{% endif %}">
+            <span class="menu-text">Stats</span>
+        </a> #}
+        <a href="/me/saved" class="menu-item {% if '/me/saved' in current_uri %}active{% endif %}">
+            <span class="menu-text">Saved</span>
+        </a>
+        {% endif %}
+    </nav>
+    
+    <div class="sidebar-divider"></div>
+
+    <div class="topics-cloud">
+        <div class="sidebar-title">DISCOVER</div>
+        <div class="topic-tags">
+            {% for category in categories %}
+                <a href="/tag/{{ category }}" class="topic-tag">{{ category }}</a>
+            {% else %}
+                <span style="color: var(--text-muted); font-size: 0.9rem;">No topics yet.</span>
+            {% endfor %}
+        </div>
+    </div>
+</aside>
+
+<style>
+.sidebar-left {
+    position: sticky;
+    top: 100px;
+    height: calc(100vh - 100px);
+    overflow-y: auto;
+    padding-right: 1rem;
+    overflow-y: auto;
+    width: 240px;
+    padding-right: 2rem;
+    display: none; /* Hidden on mobile by default */
+}
+
+@media (min-width: 900px) {
+    .sidebar-left {
+        display: block;
+    }
+}
+
+.user-stats-list {
+    margin-bottom: 1.5rem;
+}
+
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.stat-value {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.sidebar-divider {
+    height: 1px;
+    background-color: var(--border-light);
+    margin: 1.5rem 0;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.menu-item {
+    display: block;
+    padding: 0.5rem 1rem;
+    margin-left: -0.75rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    transition: background 0.2s, color 0.2s;
+}
+
+.menu-item:hover {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+.menu-item.active {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.sidebar-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    margin-bottom: 1rem;
+}
+
+.topic-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.topic-tag {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    background-color: var(--bg-elevated);
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.topic-tag:hover {
+    background-color: var(--border);
+}
+</style>

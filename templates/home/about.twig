@@ -1,0 +1,39 @@
+{% extends "base.twig" %}
+
+{% block title %}About - BlogSpace{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="about-section">
+        <h1>About BlogSpace</h1>
+        
+        <p>Welcome to BlogSpace, a modern blogging platform designed to help writers share their stories, ideas, and expertise with the world.</p>
+        
+        <p>This platform was built as a full-stack development coursework project, demonstrating best practices in web development including:</p>
+        
+        <div class="tech-stack">
+            <h2>Technology Stack</h2>
+            <ul>
+                <li><strong>Backend:</strong> PHP 8+ with MVC Architecture</li>
+                <li><strong>Database:</strong> MySQL with prepared statements for SQL injection protection</li>
+                <li><strong>Templating:</strong> Twig template engine for clean, secure output</li>
+                <li><strong>Security:</strong> XSS protection, CSRF tokens, password hashing with bcrypt</li>
+                <li><strong>AJAX:</strong> Search functionality and infinite scroll pagination</li>
+                <li><strong>Responsive:</strong> Modern CSS with light/dark theme support</li>
+            </ul>
+        </div>
+        
+        <div class="tech-stack" style="margin-top: 2rem;">
+            <h2>Features</h2>
+            <ul>
+                <li>User registration and authentication</li>
+                <li>Create, edit, and delete blog posts</li>
+                <li>Comment on posts with XSS protection</li>
+                <li>Search posts by title or author</li>
+                <li>Personal dashboard for managing your content</li>
+                <li>Light and dark theme support</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
