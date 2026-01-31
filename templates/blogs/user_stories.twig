@@ -1,0 +1,64 @@
+{% extends "base.twig" %}
+
+{% block title %}{{ page_title|default('Your Stories') }}{% endblock %}
+
+{% block content %}
+<div class="container home-grid">
+    <!-- Left Sidebar -->
+    <div class="sidebar-wrapper">
+        {% include 'components/_sidebar_left.twig' %}
+    </div>
+
+    <!-- Main Content -->
+    <div class="feed-wrapper">
+        <div class="page-header" style="margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+            <h1 style="font-size: 2rem; font-weight: 700;">{{ page_title }}</h1>
+            {% if page_title == 'Your Stories' %}
+            <a href="/blogs/create" class="btn btn-dark" style="background: var(--text-primary); color: var(--bg-primary); border-radius: 20px; text-decoration: none; padding: 0.5rem 1rem;">Write a story</a>
+            {% endif %}
+        </div>
+
+        <div class="stories-list">
+            {% if blogs|length > 0 %}
+                {% for blog in blogs %}
+                    <div class="story-item" style="margin-bottom: 2rem;">
+                        <a href="/blogs/{{ blog.slug|default(blog.id) }}" class="story-title" style="text-decoration: none;">
+                            <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-primary);">{{ blog.title }}</h2>
+                        </a>
+                        <p class="story-meta" style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                            {% if blog.username %}<span>By {{ blog.username }}</span> &middot; {% endif %}
+                            <span class="story-date">Published on {{ blog.created_at|date("M d, Y") }}</span>
+                            {% if blog.category %}
+                                <span class="story-category">in {{ blog.category }}</span> 
+                            {% endif %}
+                        </p>
+                        {% if blog.excerpt %}
+                        <p class="story-excerpt" style="color: var(--text-secondary); font-family: var(--font-serif); margin-bottom: 1rem; line-height: 1.5;">{{ blog.excerpt }}</p>
+                        {% endif %}
+                        
+                        <div class="story-actions" style="margin-top: 1rem;">
+                            <a href="/blogs/{{ blog.slug|default(blog.id) }}" class="btn-text" style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 1rem;">Read more</a>
+                            
+                            {% if page_title == 'Your Stories' %}
+                                <a href="/blogs/{{ blog.slug|default(blog.id) }}/edit" class="btn-text" style="color: var(--text-secondary); font-size: 0.9rem; text-decoration: underline;">Edit</a>
+                            {% endif %}
+                            
+                            {% if page_title == 'Saved Stories' %}
+                                <!-- Could add an unsave button form here -->
+                            {% endif %}
+                        </div>
+                    </div>
+                    <hr class="story-divider" style="border: 0; border-top: 1px solid var(--border-color); margin: 2rem 0;">
+                {% endfor %}
+            {% else %}
+                 <div class="empty-state" style="text-align: center; padding: 4rem 0; color: var(--text-secondary);">
+                    <p>No stories found.</p>
+                 </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="sidebar-right-wrapper">
+    </div>
+</div>
+{% endblock %}

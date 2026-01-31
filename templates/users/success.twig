@@ -1,23 +1,19 @@
 {% extends "base.twig" %}
 
-{% block title %}Success{% endblock %}
+{% block title %}Success - BlogSpace{% endblock %}
 
 {% block content %}
 <div class="container">
     <div class="success-container">
         <div class="success-icon">✓</div>
         <h1>{{ message|default('Success!') }}</h1>
-        {% if user_id %}
-            <p>Your account has been created successfully.</p>
-            <div class="success-actions">
-                <a href="/auth/login" class="btn btn-primary">Login Now</a>
-                <a href="/" class="btn btn-secondary">Go to Home</a>
-            </div>
-        {% else %}
-            <div class="success-actions">
-                <a href="/" class="btn btn-primary">Go to Home</a>
-            </div>
-        {% endif %}
+        <p>Your action was completed successfully.</p>
+        <div class="success-actions">
+            {% if user_id %}
+            <a href="/dashboard" class="btn btn-primary">Go to Dashboard</a>
+            {% endif %}
+            <a href="/" class="btn btn-secondary">Back to Home</a>
+        </div>
     </div>
 </div>
 {% endblock %}

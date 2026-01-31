@@ -1,0 +1,266 @@
+{% extends "base.twig" %}
+
+{% block title %}{{ user.username }} - Write.{% endblock %}
+
+{% block content %}
+<div class="container home-grid">
+    <!-- Left: Global Navigation Sidebar -->
+    <div class="sidebar-wrapper">
+        {% include 'components/_sidebar_left.twig' %}
+    </div>
+
+    <div class="profile-layout">
+        <!-- Main Profile Content -->
+        <main class="profile-main">
+            <header class="profile-header mobile-only">
+                 <div style="display: flex; gap: 1rem; align-items: center;">
+                    {% if user.profile_pic %}
+                        <img src="{{ user.profile_pic }}" alt="{{ user.username }}" class="avatar-circle large">
+                    {% else %}
+                        <div class="avatar-circle large">{{ user.username|first|upper }}</div>
+                    {% endif %}
+                    <div>
+                        <h1 class="profile-name" style="margin: 0; font-size: 1.5rem;">{{ user.username }}</h1>
+                         <span class="user-handle">@{{ user.username }}</span>
+                    </div>
+                 </div>
+                 {% if user.bio %}
+                    <p style="margin-top: 1rem; color: var(--text-secondary);">{{ user.bio }}</p>
+                 {% endif %}
+                 <div style="margin-top: 1rem;">
+                    {% if is_owner %}
+                        <a href="/users/{{ user.id }}/edit" class="btn-text">Edit Profile</a>
+                    {% elseif session.user_id %}
+                        <button class="btn btn-black rounded-pill {{ is_following ? 'following' : '' }}" onclick="toggleFollow(this, {{ user.id }})">
+                            {{ is_following ? 'Following' : 'Follow' }}
+                        </button>
+                    {% else %}
+                        <a href="/auth/login" class="btn btn-black rounded-pill">Follow</a>
+                    {% endif %}
+                 </div>
+            </header>
+
+            <header class="profile-header desktop-only">
+                 <div style="display: flex; align-items: flex-end; justify-content: space-between;">
+                     <div>
+                        <h1 class="profile-name" style="font-size: 3rem; margin-bottom: 0.5rem;">{{ user.username }}</h1>
+                        {% if not user.bio %}
+                            <p style="color: var(--text-secondary); max-width: 500px;">Writing about technology, design, and culture.</p>
+                        {% endif %}
+                     </div>
+                 </div>
+                 
+                 <!-- Tabs -->
+                 <div class="profile-tabs" style="margin-top: 3rem; border-bottom: 1px solid var(--border-light);">
+                    <button class="tab-item active" style="padding-bottom: 1rem; border-bottom: 2px solid var(--text-primary); margin-bottom: -1px;">Stories</button>
+                    <!-- <button class="tab-item">About</button> -->
+                    <!-- <button class="tab-item">Lists</button> -->
+                 </div>
+            </header>
+
+            <div class="profile-tabs mobile-only" style="margin-top: 1rem; border-bottom: 1px solid var(--border-light);">
+                <button class="tab-item active" style="padding-bottom: 0.5rem;">Stories</button>
+            </div>
+
+            <div class="profile-feed">
+                {% if blogs is empty %}
+                    <div class="empty-state">
+                        <p>No stories yet.</p>
+                    </div>
+                {% else %}
+                    {% for blog in blogs %}
+                        {% include 'components/_story_card.twig' with {'blog': blog, 'is_owner': is_owner} %}
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </main>
+
+        <!-- Right Sidebar: Desktop Avatar & details -->
+        <aside class="profile-sidebar-right">
+             <div class="desktop-avatar">
+                <div class="avatar-circle huge">{{ user.username|first|upper }}</div>
+             </div>
+             <div class="sidebar-name">{{ user.username }}</div>
+             <div class="sidebar-handle">@{{ user.username }}</div>
+             
+             <div class="sidebar-bio">
+                 {{ user.bio ?? 'Writing about technology, design, and culture.' }}
+             </div> 
+
+             {% if is_owner %}
+                <div style="margin-top: 1rem;">
+                    <a href="/users/{{ user.id }}/edit" class="btn-text" style="color: var(--success);">Edit profile</a>
+                </div>
+             {% else %}
+                 <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                    {% if session.user_id %}
+                        <button class="btn btn-black rounded-pill {{ is_following ? 'following' : '' }}" style="flex: 1;" onclick="toggleFollow(this, {{ user.id }})">
+                            {{ is_following ? 'Following' : 'Follow' }}
+                        </button>
+                    {% else %}
+                        <a href="/auth/login" class="btn btn-black rounded-pill" style="flex: 1; text-align: center; text-decoration: none;">Follow</a>
+                    {% endif %}
+                    
+                    <button class="btn rounded-pill" style="background: var(--bg-elevated); padding: 0.5rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                             <path d="M22 6l-10 7L2 6"></path>
+                        </svg>
+                    </button>
+                </div>
+             {% endif %}
+             
+             <div style="margin-top: 2rem; font-size: 0.9rem; color: var(--text-muted);">
+                 <div style="margin-bottom: 0.5rem;">Following <b>{{ user.following_count ?? 0 }}</b></div>
+                 <div>Followers <b class="followers-count" data-user-id="{{ user.id }}">{{ user.followers_count ?? 0 }}</b></div>
+             </div>
+        </aside>
+    </div>
+</div>
+
+<style>
+/* Reusing Home Grid from base/home */
+.home-grid {
+    align-items: start;
+}
+
+.profile-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+    min-height: 50vh;
+}
+
+@media (min-width: 1024px) {
+    .profile-layout {
+        grid-template-columns: minmax(0, 1fr) 300px;
+        align-items: start;
+        gap: 4rem;
+    }
+}
+
+/* Header */
+.profile-header {
+    margin-bottom: 2rem;
+}
+
+.desktop-only { display: none; }
+.mobile-only { display: block; }
+
+@media (min-width: 1024px) {
+    .desktop-only { display: block; }
+    .mobile-only { display: none; }
+}
+
+.profile-name {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.user-handle {
+    color: var(--text-muted);
+    font-size: 1rem;
+}
+
+/* Tabs */
+.profile-tabs {
+    display: flex;
+    gap: 2rem;
+    border-bottom: 1px solid var(--border-light);
+    margin-bottom: 2rem;
+}
+
+.tab-item {
+    background: none;
+    border: none;
+    padding: 0.75rem 0;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    position: relative;
+}
+
+.tab-item.active {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.tab-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--text-primary);
+}
+
+/* Right Sidebar (Profile Specific) */
+.profile-sidebar-right {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .profile-sidebar-right {
+        display: block;
+        position: sticky;
+        top: 100px; /* Aligned with nav height + padding */
+        padding-left: 2rem;
+        border-left: 1px solid var(--border-light);
+        height: fit-content;
+    }
+}
+
+.desktop-avatar {
+    margin-bottom: 1rem;
+}
+
+.avatar-circle {
+    background: var(--accent);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.avatar-circle.huge {
+    width: 88px;
+    height: 88px;
+    font-size: 2.5rem;
+}
+
+.avatar-circle.large {
+    width: 64px;
+    height: 64px;
+    font-size: 1.75rem;
+}
+
+.sidebar-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 1rem;
+}
+
+.sidebar-handle {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+}
+
+.sidebar-bio {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-bottom: 1rem;
+}
+
+.btn-text {
+    color: var(--success); /* Green for 'Edit' */
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+</style>
+{% endblock %}
