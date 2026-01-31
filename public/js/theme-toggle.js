@@ -1,4 +1,3 @@
-// Theme Toggle
 const themeToggle = document.getElementById('theme-toggle');
 const html = document.documentElement;
 const sunIcon = themeToggle.querySelector('.sun-icon');
