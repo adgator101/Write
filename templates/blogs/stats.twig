@@ -1,0 +1,22 @@
+{% extends "base.twig" %}
+
+{% block title %}Stats{% endblock %}
+
+{% block content %}
+<div class="container home-grid">
+    <div class="sidebar-wrapper">
+        {% include 'components/_sidebar_left.twig' %}
+    </div>
+
+    <div class="feed-wrapper">
+        <div class="page-header" style="margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+             <h1 style="font-size: 2rem; font-weight: 700;">Stats</h1>
+        </div>
+        
+        <div class="stats-overview" style="background: var(--bg-secondary); padding: 2rem; border-radius: 8px;">
+            <p style="font-size: 1.2rem;">Detailed analytics are coming soon.</p>
+            <p style="color: var(--text-secondary);">Track your views, reads, and audience engagement here.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
