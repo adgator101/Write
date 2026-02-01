@@ -23,6 +23,7 @@
         {% endif %}
 
         <form action="/users/{{ user.id }}/edit" method="POST" class="auth-form" style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             
             <div class="form-group">
                 <label for="username" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Username</label>

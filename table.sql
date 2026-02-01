@@ -27,14 +27,6 @@ CREATE TABLE blog(
     FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
 );
 
-CREATE TABLE blog_image(
-    id int PRIMARY KEY AUTO_INCREMENT,
-    blog_id int,
-    public_id varchar(100) NOT NULL, 
-    image_path varchar(255) NOT NULL,
-    created_at timestamp DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (blog_id) REFERENCES blog(id) ON DELETE CASCADE
-);
 
 CREATE TABLE comment(
     id int PRIMARY KEY AUTO_INCREMENT,
