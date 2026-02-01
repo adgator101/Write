@@ -21,8 +21,6 @@ class Blog implements ModelInterface
             // Generate slug from title
             $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $data['title'])));
             $slug = trim($slug, '-');
-            // Ensure uniqueness (simple append uniqueid if needed, but for now relying on timestamp or random if collision)
-            // Practical fix: check if exists
             $check = $this->conn->prepare("SELECT id FROM blog WHERE slug = ?");
             $check->bind_param("s", $slug);
             $check->execute();
@@ -200,19 +198,68 @@ class Blog implements ModelInterface
         }
     }
 
-    public function searchBlogs($query)
+    public function searchBlogs($filters)
     {
         try {
-            $searchTerm = "%" . $query . "%";
-            $selectQuery = "SELECT blog.*, user.username as author_name FROM blog LEFT JOIN user ON blog.user_id = user.id WHERE blog.title LIKE ? OR user.username LIKE ? ORDER BY blog.created_at DESC LIMIT 20";
-            $prepStmt = $this->conn->prepare($selectQuery);
-            $prepStmt->bind_param("ss", $searchTerm, $searchTerm);
+            // Backward compatibility if just a string string is passed
+            if (is_string($filters)) {
+                $filters = ['q' => $filters];
+            }
+
+            $query = "SELECT blog.*, user.username as author_name 
+                      FROM blog 
+                      LEFT JOIN user ON blog.user_id = user.id 
+                      WHERE 1=1";
             
-            if (!$prepStmt->execute()) {
-                throw new ModelException("Execution failed: " . $prepStmt->error);
+            $params = [];
+            $types = "";
+
+            if (!empty($filters['q'])) {
+                $query .= " AND (blog.title LIKE ? OR user.username LIKE ? OR blog.category LIKE ?)";
+                $searchTerm = "%" . $filters['q'] . "%";
+                $params[] = $searchTerm;
+                $params[] = $searchTerm;
+                $params[] = $searchTerm;
+                $types .= "sss";
+            }
+
+            if (!empty($filters['category'])) {
+                $query .= " AND blog.category = ?";
+                $params[] = $filters['category'];
+                $types .= "s";
+            }
+
+            if (!empty($filters['author'])) {
+                $query .= " AND user.username = ?";
+                $params[] = $filters['author'];
+                $types .= "s";
+            }
+
+            if (!empty($filters['date_from'])) {
+                $query .= " AND blog.created_at >= ?";
+                $params[] = $filters['date_from'];
+                $types .= "s";
+            }
+
+            if (!empty($filters['date_to'])) {
+                $query .= " AND blog.created_at <= ?";
+                $params[] = $filters['date_to'];
+                $types .= "s";
+            }
+
+            $query .= " ORDER BY blog.created_at DESC LIMIT 50";
+
+            $stmt = $this->conn->prepare($query);
+            
+            if (!empty($params)) {
+                $stmt->bind_param($types, ...$params);
+            }
+
+            if (!$stmt->execute()) {
+                throw new ModelException("Execution failed: " . $stmt->error);
             }
             
-            $result = $prepStmt->get_result();
+            $result = $stmt->get_result();
             $blogs = [];
             while ($row = $result->fetch_assoc()) {
                 $blogs[] = $row;

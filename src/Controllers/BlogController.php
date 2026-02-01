@@ -10,6 +10,7 @@ use Aaditya\Cms\Exceptions\AuthenticationException;
 use Aaditya\Cms\Models\Blog;
 use Aaditya\Cms\Models\Comment;
 use Aaditya\Cms\Models\User;
+use Aaditya\Cms\Models\Image;
 
 class BlogController extends BaseController
 {
@@ -19,16 +20,19 @@ class BlogController extends BaseController
     protected $commentModel;
     /** @var User */
     protected $userModel;
+    /** @var Image */
+    protected $imageModel;
     
     public $validator;
     public $htmlSanitizer;
 
-    public function __construct($templateEngine, $blogModel, $commentModel = null, $userModel = null)
+    public function __construct($templateEngine, $blogModel, $commentModel = null, $userModel = null, $imageModel = null)
     {
         parent::__construct($templateEngine);
         $this->blogModel = $blogModel;
         $this->commentModel = $commentModel ?: new Comment();
         $this->userModel = $userModel ?: new User();
+        $this->imageModel = $imageModel ?: new Image();
         $this->validator = new Validator();
         $this->htmlSanitizer = new HtmlSanitizer();
     }
@@ -108,9 +112,6 @@ class BlogController extends BaseController
     }
 
 
-    // Method removed: public function byTag($tag)
-
-
     public function create($data = null)
     {
         // GET request - show create form
@@ -121,6 +122,8 @@ class BlogController extends BaseController
 
         // POST request - process blog creation
         try {
+            $this->verifyCsrf();
+
             // Check if user is authenticated
             if (!isset($_SESSION['user_id'])) {
                 throw new AuthenticationException("You must be logged in to create a blog.");
@@ -134,7 +137,13 @@ class BlogController extends BaseController
             // Sanitize content before storing to prevent XSS
             $data['content'] = $this->htmlSanitizer->clean($data['content']);
             $data['user_id'] = $_SESSION['user_id'];
-            $data['thumbnail_url'] = isset($data['thumbnail_url']) ? $this->validator->sanitizeString($data['thumbnail_url']) : '';
+            
+            if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] !== UPLOAD_ERR_NO_FILE) {
+                $data['thumbnail_url'] = $this->imageModel->upload($_FILES['thumbnail']);
+            } else {
+                $data['thumbnail_url'] = '';
+            }
+
             $data['category'] = !empty($data['category']) ? $this->validator->sanitizeString($data['category']) : 'General';
             $data['excerpt'] = !empty($data['excerpt']) ? $this->validator->sanitizeString($data['excerpt']) : substr(strip_tags($data['content']), 0, 150);
 
@@ -200,6 +209,8 @@ class BlogController extends BaseController
 
         // POST request - process blog update
         try {
+            $this->verifyCsrf();
+            
             // Check if user is authenticated
             if (!isset($_SESSION['user_id'])) {
                 throw new AuthenticationException("You must be logged in to edit a blog.");
@@ -216,7 +227,13 @@ class BlogController extends BaseController
 
             $data['title'] = $this->validator->sanitizeString($data['title']);
             $data['content'] = $this->htmlSanitizer->clean($data['content']);
-            $data['thumbnail_url'] = isset($data['thumbnail_url']) ? $this->validator->sanitizeString($data['thumbnail_url']) : '';
+            
+            if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] !== UPLOAD_ERR_NO_FILE) {
+                $data['thumbnail_url'] = $this->imageModel->upload($_FILES['thumbnail']);
+            } else {
+                $data['thumbnail_url'] = $blog['thumbnail_url'] ?? '';
+            }
+
             $data['category'] = !empty($data['category']) ? $this->validator->sanitizeString($data['category']) : 'General';
             $data['excerpt'] = !empty($data['excerpt']) ? $this->validator->sanitizeString($data['excerpt']) : substr(strip_tags($data['content']), 0, 150);
 
@@ -286,6 +303,7 @@ class BlogController extends BaseController
     public function delete($identifier)
     {
         try {
+            $this->verifyCsrf();
             if (!isset($_SESSION['user_id'])) {
                  header("Location: /auth/login");
                  exit;
@@ -339,6 +357,7 @@ class BlogController extends BaseController
     public function addComment($identifier, $data = null)
     {
         try {
+            $this->verifyCsrf();
             // Check if user is authenticated
             if (!isset($_SESSION['user_id'])) {
                 throw new AuthenticationException("You must be logged in to comment.");
@@ -385,15 +404,31 @@ class BlogController extends BaseController
     public function apiSearch()
     {
         try {
-            $query = isset($_GET['q']) ? trim($_GET['q']) : '';
+            $filters = [];
             
-            if (empty($query)) {
+            if (isset($_GET['q']) && trim($_GET['q']) !== '') {
+                $filters['q'] = trim($_GET['q']);
+            }
+            if (isset($_GET['category']) && trim($_GET['category']) !== '') {
+                $filters['category'] = trim($_GET['category']);
+            }
+            if (isset($_GET['author']) && trim($_GET['author']) !== '') {
+                $filters['author'] = trim($_GET['author']);
+            }
+            if (isset($_GET['date_from']) && trim($_GET['date_from']) !== '') {
+                $filters['date_from'] = trim($_GET['date_from']);
+            }
+            if (isset($_GET['date_to']) && trim($_GET['date_to']) !== '') {
+                $filters['date_to'] = trim($_GET['date_to']);
+            }
+            
+            if (empty($filters)) {
                 header('Content-Type: application/json');
                 echo json_encode(['blogs' => []]);
                 return;
             }
             
-            $blogs = $this->blogModel->searchBlogs($query);
+            $blogs = $this->blogModel->searchBlogs($filters);
             
             // Add excerpt for each blog if not present
             foreach ($blogs as &$blog) {
@@ -416,6 +451,7 @@ class BlogController extends BaseController
     public function toggleSave($identifier)
     {
         try {
+            $this->verifyCsrf();
             if (!isset($_SESSION['user_id'])) {
                 if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest') {
                     header('Content-Type: application/json');
@@ -457,6 +493,7 @@ class BlogController extends BaseController
     public function toggleLike($identifier)
     {
         try {
+            $this->verifyCsrf();
             if (!isset($_SESSION['user_id'])) {
                 if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest') {
                     header('Content-Type: application/json');

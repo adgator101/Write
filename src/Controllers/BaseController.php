@@ -6,7 +6,7 @@ use Aaditya\Cms\Exceptions\ModelException;
 use Aaditya\Cms\Exceptions\NotFoundException;
 use Aaditya\Cms\Exceptions\ValidationException;
 use Aaditya\Cms\Exceptions\AuthenticationException;
-
+use Aaditya\Cms\Utils\Csrf;
 
 use Aaditya\Cms\TemplateEngine;
 
@@ -17,6 +17,17 @@ abstract class BaseController
     public function __construct(TemplateEngine $templateEngine)
     {
         $this->templateEngine = $templateEngine;
+    }
+
+    protected function verifyCsrf(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+            if (!Csrf::verify($token)) {
+                http_response_code(403);
+                die('CSRF Token Validation Failed');
+            }
+        }
     }
 
     protected function render(string $template, array $data = []): void

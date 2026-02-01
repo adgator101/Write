@@ -5,6 +5,8 @@ namespace Aaditya\Cms;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
+use Aaditya\Cms\Utils\Csrf;
+
 class TemplateEngine
 {
     private Environment $twig;
@@ -19,6 +21,14 @@ class TemplateEngine
         ]);
         
         $this->twig->addGlobal('current_uri', $_SERVER['REQUEST_URI'] ?? '/');
+        $this->twig->addGlobal('server_name', $_SERVER['SERVER_NAME'] ?? 'localhost');
+        // Add CSRF token to all templates
+        $this->twig->addGlobal('csrf_token', Csrf::generate());
+        
+        // Add user session info if available
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $this->twig->addGlobal('user_logged_in', isset($_SESSION['user_id']));
+        $this->twig->addGlobal('current_user', $_SESSION['user'] ?? null);
     }
 
     public function render(string $template, array $data = []): string
