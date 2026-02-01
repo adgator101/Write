@@ -14,6 +14,7 @@
     {% endif %}
     
     <form method="POST" action="/auth/login">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="form-group">
             <label for="email">Email Address</label>
             <input type="email" id="email" name="email" 
@@ -27,6 +28,11 @@
                    required placeholder="Enter your password">
         </div>
         
+        <div class="form-group">
+            <label for="captcha">Security Check: {{ captcha_question }}</label>
+            <input type="number" name="captcha_challenge" id="captcha_challenge" class="form-control" placeholder="Enter the result" required>
+        </div>
+
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
     </form>
     

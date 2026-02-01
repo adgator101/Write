@@ -6,6 +6,7 @@ use Aaditya\Cms\Controllers\BaseController;
 use Aaditya\Cms\Utils\Validator;
 use Aaditya\Cms\Exceptions\ValidationException;
 use Aaditya\Cms\Exceptions\AuthenticationException;
+use Aaditya\Cms\Utils\Captcha;
 use Aaditya\Cms\Models\User;
 use Aaditya\Cms\Models\Blog;
 
@@ -29,12 +30,30 @@ class UserController extends BaseController
     {
         // GET request - show login form
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            $this->render('users/login.twig');
+            $captcha = new Captcha();
+            $question = $captcha->generate();
+            $this->render('users/login.twig', ['captcha_question' => $question]);
             return;
         }
 
         // POST request - process login
         try {
+            $this->verifyCsrf();
+            
+            // Validate Captcha
+            if (empty($data['captcha_challenge']) || !Captcha::check($data['captcha_challenge'])) {
+                $captcha = new Captcha();
+                $question = $captcha->generate();
+                
+                // Keep email
+                $this->render('users/login.twig', [
+                    'error' => "Incorrect security answer. Please try again.", 
+                    'email' => $data['email'] ?? '',
+                    'captcha_question' => $question
+                ]);
+                return;
+            }
+
             if (empty($data['email']) || empty($data['password'])) {
                 throw new ValidationException("Email and password are required.");
             }
@@ -50,20 +69,35 @@ class UserController extends BaseController
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['user_email'] = $user['email'] ?? null;
                 $_SESSION['username'] = $user['username'] ?? null;
+                
+                // Clear captcha session
+                unset($_SESSION['captcha_answer']);
 
                 // Check for redirect URL
                 $redirect = $_GET['redirect'] ?? '/';
                 header('Location: ' . $redirect);
                 exit;
             } else {
-                // Keeps user on login page and show error message
+                $captcha = new Captcha();
+                $question = $captcha->generate();
+                
                 http_response_code(401);
-                $this->render('users/login.twig', ['error' => 'Invalid email or password.', 'email' => $email]);
+                $this->render('users/login.twig', [
+                    'error' => 'Invalid email or password.', 
+                    'email' => $email,
+                    'captcha_question' => $question
+                ]);
                 return;
             }
         } catch (ValidationException $ve) {
+            $captcha = new Captcha();
+            $question = $captcha->generate();
             // Re-renders login form with validation error and previous email
-            $this->render('users/login.twig', ['error' => $ve->getMessage(), 'email' => $data['email'] ?? '']);
+            $this->render('users/login.twig', [
+                'error' => $ve->getMessage(), 
+                'email' => $data['email'] ?? '',
+                'captcha_question' => $question
+            ]);
             return;
         } catch (\Throwable $e) {
             $this->handleException($e);
@@ -142,6 +176,7 @@ class UserController extends BaseController
     public function toggleFollow($identifier)
     {
         try {
+            $this->verifyCsrf();
             if (!isset($_SESSION['user_id'])) {
                 if ($_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest') {
                     header('Content-Type: application/json');
@@ -191,12 +226,30 @@ class UserController extends BaseController
     {
         // GET request - shows registration form
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            $this->render('users/register.twig');
+            $captcha = new Captcha();
+            $question = $captcha->generate();
+            $this->render('users/register.twig', ['captcha_question' => $question]);
             return;
         }
 
         // POST request - processes registration
         try {
+            $this->verifyCsrf();
+
+            // Validate Captcha
+             if (empty($data['captcha_challenge']) || !Captcha::check($data['captcha_challenge'])) {
+                $captcha = new Captcha();
+                $question = $captcha->generate();
+                 
+                $this->render('users/register.twig', [
+                    'error' => "Incorrect security answer. Please try again.",
+                    'username' => $data['username'] ?? '',
+                    'email' => $data['email'] ?? '',
+                    'captcha_question' => $question
+                ]);
+                return;
+            }
+        
             if (empty($data['username']) || empty($data['email']) || empty($data['password']) || empty($data['confirm_password'])) {
                 throw new ValidationException("All fields are required.");
             }
@@ -286,6 +339,7 @@ class UserController extends BaseController
 
         // Handle POST update
         try {
+            $this->verifyCsrf();
             if (isset($data['username'])) {
                 $data['username'] = $this->validator->sanitizeString($data['username']);
                 if (!$this->validator->validateName($data['username'])) {
