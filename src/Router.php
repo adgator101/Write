@@ -6,6 +6,7 @@ use Aaditya\Cms\TemplateEngine;
 use Aaditya\Cms\Models\User as UserModel;
 use Aaditya\Cms\Models\Blog as BlogModel;
 use Aaditya\Cms\Models\Comment as CommentModel;
+use Aaditya\Cms\Models\Image as ImageModel;
 
 class Router
 {
@@ -114,16 +115,20 @@ class Router
         switch ($controllerClass) {
             case 'Aaditya\Cms\Controllers\UserController':
                 $userModel = new UserModel();
-                return new $controllerClass($this->templateEngine, $userModel);
+                $blogModel = new BlogModel();
+                return new $controllerClass($this->templateEngine, $userModel, $blogModel);
                 
             case 'Aaditya\Cms\Controllers\BlogController':
+                $userModel = new UserModel();
                 $blogModel = new BlogModel();
                 $commentModel = new CommentModel();
-                return new $controllerClass($this->templateEngine, $blogModel, $commentModel);
+                $imageModel = new ImageModel();
+                return new $controllerClass($this->templateEngine, $blogModel, $commentModel, $userModel, $imageModel);
                 
             case 'Aaditya\Cms\Controllers\HomeController':
                 $blogModel = new BlogModel();
-                return new $controllerClass($this->templateEngine, $blogModel);
+                $userModel = new UserModel();
+                return new $controllerClass($this->templateEngine, $blogModel, $userModel);
                 
             default:
                 return new $controllerClass($this->templateEngine);

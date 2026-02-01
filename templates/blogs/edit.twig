@@ -140,7 +140,8 @@
     </div>
     {% endif %}
 
-    <form method="POST" action="/blogs/{{ blog.id }}/edit" class="writer-form" id="publishForm">
+    <form method="POST" action="/blogs/{{ blog.id }}/edit" class="writer-form" id="publishForm" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <!-- Title & Subtitle -->
         <input type="text" name="title" class="input-title" placeholder="Title" value="{{ blog.title }}" required>
         
@@ -155,8 +156,13 @@
             <h3 class="meta-title">Publishing Details</h3>
             
             <div class="form-group">
-                <label class="form-label">Featured Image URL</label>
-                <input type="url" name="thumbnail_url" class="form-input" placeholder="https://..." value="{{ blog.thumbnail_url|default('') }}">
+                <label class="form-label">Featured Image</label>
+                {% if blog.thumbnail_url %}
+                    <div style="margin-bottom: 0.5rem;">
+                        <img src="{{ blog.thumbnail_url }}" alt="Current Thumbnail" class="image-preview" style="max-height: 100px; width: auto; border-radius: 4px;">
+                    </div>
+                {% endif %}
+                <input type="file" name="thumbnail" class="form-input" accept="image/*">
             </div>
             
             <div class="form-group">
@@ -183,6 +189,7 @@
 {% block scripts %}
 <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
 <script src="/js/quill-handler.js"></script>
+<script src="/js/image-preview.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const existingContent = document.getElementById('content').value;
