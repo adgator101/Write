@@ -39,6 +39,9 @@ function initializeQuillEditor(existingContent = "") {
     placeholder: "Start writing your amazing article here...",
   });
 
+  // Expose to window for validation scripts
+  window.quill = quill;
+
   // Set existing content if provided
   if (existingContent) {
     quill.root.innerHTML = existingContent;

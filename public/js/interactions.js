@@ -4,12 +4,14 @@ async function toggleSave(btn) {
         console.error("No blog slug found on button");
         return;
     }
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
     try {
         const response = await fetch(`/blogs/${slug}/save`, {
             method: 'POST',
             headers: {
-                'X-Requested-With': 'XMLHttpRequest'
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrfToken
             }
         });
         
@@ -39,11 +41,15 @@ async function toggleSave(btn) {
 async function toggleLike(btn) {
     const slug = btn.dataset.blogSlug;
     if (!slug) { return; }
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
     try {
         const response = await fetch(`/blogs/${slug}/like`, { 
             method: 'POST', 
-            headers: { 'X-Requested-With': 'XMLHttpRequest' } 
+            headers: { 
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrfToken 
+            } 
         });
 
         if (response.status === 401) {
@@ -86,12 +92,14 @@ async function toggleFollow(btn, userId) {
         btn.classList.add('following');
     }
     btn.disabled = true;
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
     try {
         const response = await fetch(`/users/${userId}/follow`, {
             method: 'POST',
             headers: {
-                'X-Requested-With': 'XMLHttpRequest'
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrfToken
             }
         });
         
