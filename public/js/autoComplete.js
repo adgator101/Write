@@ -98,6 +98,7 @@ function performSearch() {
         .catch(err => console.error('Search error:', err));
 }
 
+
 // Load more functionality
 if (loadMoreBtn) {
     loadMoreBtn.addEventListener('click', () => {
@@ -130,36 +131,71 @@ function renderBlogs(blogs, replace = false) {
     if (!blogFeed) return;
     
     const html = blogs.map(blog => {
-        const excerpt = blog.excerpt || blog.content.substring(0, 150);
+        // Handle excerpt: use provided excerpt or strip tags from content and slice
+        let excerpt = blog.excerpt;
+        if (!excerpt && blog.content) {
+            // Simple tag stripping
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = blog.content;
+            excerpt = tempDiv.textContent || tempDiv.innerText || '';
+            excerpt = excerpt.substring(0, 150) + '...';
+        }
+
+        const authorName = blog.author_name || 'Unknown Author';
+        const formattedDate = formatDate(blog.created_at);
+        const readTime = blog.read_time ? blog.read_time : '5 min';
+        
+        // Determine link (slug preferred over ID)
+        const blogLink = `/blogs/${blog.slug || blog.id}`;
+
+        // Initial Saved State
+        const isSaved = blog.is_saved ? 'saved' : '';
+        const savedSlug = blog.slug || blog.id;
+
         return `
-        <article class="blog-card-modern">
-            ${blog.thumbnail_url 
-                ? `<div class="blog-card-image-modern" style="background-image: url('${escapeHtml(blog.thumbnail_url)}')"></div>`
-                : `<div class="blog-card-image-modern blog-card-placeholder">
-                    <span class="placeholder-letter">${escapeHtml(blog.title.charAt(0).toUpperCase())}</span>
-                   </div>`
-            }
-            <div class="blog-card-body-modern">
-                <div class="blog-card-meta-modern">
-                    <div class="blog-card-author-modern">
-                        <span class="author-avatar-modern">${escapeHtml((blog.author_name || 'A').charAt(0).toUpperCase())}</span>
-                        <span>${escapeHtml(blog.author_name || 'Anonymous')}</span>
+        <article class="article-card">
+            <div class="article-content">
+                <div class="article-meta-top">
+                    <div class="author-info">
+                         <span class="author-name">${escapeHtml(authorName)}</span>
                     </div>
-                    <span class="blog-card-date">${formatDate(blog.created_at)}</span>
+                    <span class="meta-dot">·</span>
+                    <span class="article-date">${formattedDate}</span>
+                    <span class="meta-dot">·</span>
+                    <span class="read-time">${escapeHtml(readTime)} read</span>
                 </div>
-                <h3 class="blog-card-title-modern">
-                    <a href="/blogs/${blog.id}">${escapeHtml(blog.title)}</a>
-                </h3>
-                <p class="blog-card-excerpt-modern">${escapeHtml(excerpt)}${excerpt.length >= 150 ? '...' : ''}</p>
-                <a href="/blogs/${blog.id}" class="blog-card-read-more">
-                    Read Article
-                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                    </svg>
+                
+                <a href="${blogLink}" class="article-link">
+                    <h2 class="article-title">${escapeHtml(blog.title)}</h2>
+                    <p class="article-excerpt">
+                        ${escapeHtml(excerpt)}
+                    </p>
+                </a>
+
+                <div class="article-footer">
+                    <div class="article-tags">
+                        <span class="tag-pill">${escapeHtml(blog.category || 'General')}</span>
+                    </div>
+                    <div class="article-actions">
+                        <button class="action-btn save-btn ${isSaved}" aria-label="Save" data-blog-slug="${savedSlug}" onclick="toggleSave(this)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            ${blog.thumbnail_url ? `
+            <div class="article-thumbnail">
+                <a href="/blogs/${blog.id}">
+                    <img src="${escapeHtml(blog.thumbnail_url)}" alt="${escapeHtml(blog.title)}" loading="lazy">
                 </a>
             </div>
+            ` : ''}
         </article>
-    `}).join('');
+        `;
+    }).join('');
     
     if (replace) {
         blogFeed.innerHTML = html;
@@ -170,6 +206,7 @@ function renderBlogs(blogs, replace = false) {
 
 // Function to escape HTML to prevent XSS
 function escapeHtml(text) {
+    if (!text) return '';
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
@@ -177,5 +214,122 @@ function escapeHtml(text) {
 
 function formatDate(dateStr) {
     const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    // Matching Twig 'M j' format (e.g., Feb 1)
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+// Advanced Search Form Handler
+const advancedSearchForm = document.getElementById('advanced-search-form');
+const resetFiltersBtn = document.getElementById('reset-filters-btn');
+
+if (advancedSearchForm) {
+    advancedSearchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData(advancedSearchForm);
+        const params = new URLSearchParams();
+        
+        for (const [key, value] of formData.entries()) {
+            if (value.trim() !== '') {
+                params.append(key, value.trim());
+            }
+        }
+        
+        const queryString = params.toString();
+        if (!queryString) {
+            // Empty search = Reset
+            window.location.href = '/?feed=for_you';
+            return;
+        }
+        
+        fetch(`/api/blogs/search?${queryString}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.blogs && blogFeed) {
+                    renderBlogs(data.blogs, true);
+                    if (loadMoreContainer) {
+                        loadMoreContainer.style.display = 'none';
+                    }
+                    
+                    // Scroll to results
+                    document.querySelector('.feed-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            })
+            .catch(err => console.error('Advanced search error:', err));
+    });
+}
+
+if (resetFiltersBtn) {
+    resetFiltersBtn.addEventListener('click', () => {
+        advancedSearchForm.reset();
+        // Reload the page to show all blogs
+        window.location.href = '/';
+    });
+}
+
+// Author Autocomplete
+const authorInput = document.getElementById('filter-author');
+const authorResults = document.getElementById('author-autocomplete-results');
+let authorAutocompleteTimeout;
+
+if (authorInput && authorResults) {
+    authorInput.addEventListener('input', (e) => {
+        clearTimeout(authorAutocompleteTimeout);
+        const query = e.target.value.trim();
+        
+        if (query.length < 2) {
+            authorResults.style.display = 'none';
+            return;
+        }
+        
+        authorAutocompleteTimeout = setTimeout(() => {
+            // Using the general search API to find authors (based on implementation details)
+            // Ideally should check if `apiSearch` searches users too. based on `Blog.php` -> searchBlogs it does search user.username
+            fetch(`/api/blogs/search?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.blogs && data.blogs.length > 0) {
+                        // Extract unique authors
+                        const authors = new Map();
+                        data.blogs.forEach(blog => {
+                            if (blog.author_name && !authors.has(blog.author_name)) {
+                                authors.set(blog.author_name, blog);
+                            }
+                        });
+                        
+                        renderAuthorAutocomplete(Array.from(authors.values()));
+                    } else {
+                        authorResults.innerHTML = '<div class="autocomplete-item autocomplete-empty">No authors found</div>';
+                        authorResults.style.display = 'block';
+                    }
+                })
+                .catch(err => console.error('Author autocomplete error:', err));
+        }, 300);
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!authorInput.contains(e.target) && !authorResults.contains(e.target)) {
+            authorResults.style.display = 'none';
+        }
+    });
+}
+
+function renderAuthorAutocomplete(blogs) {
+    const html = blogs.slice(0, 5).map(blog => `
+        <div class="autocomplete-item" onclick="selectAuthor('${escapeHtml(blog.author_name)}')" style="cursor: pointer;">
+            <div class="autocomplete-content">
+                <div class="autocomplete-title">@${escapeHtml(blog.author_name)}</div>
+            </div>
+        </div>
+    `).join('');
+    
+    authorResults.innerHTML = html;
+    authorResults.style.display = 'block';
+}
+
+function selectAuthor(name) {
+    if (authorInput) {
+        authorInput.value = name;
+        authorResults.style.display = 'none';
+    }
 }
