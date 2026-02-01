@@ -3,6 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{% block meta_description %}Join our community of writers and readers.{% endblock %}">
+    <meta name="keywords" content="{% block meta_keywords %}blog, writing, community{% endblock %}">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ current_url|default('http://' ~ server_name ~ current_uri) }}">
+    <meta property="og:title" content="{% block og_title %}{{ block('title') }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ block('meta_description') }}{% endblock %}">
+    <meta property="og:image" content="/uploads/default-og.jpg">
+    
     <title>{% block title %}BlogSpace{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,6 +36,7 @@
         const savedTheme = localStorage.getItem('theme') || 'light';
         document.documentElement.setAttribute('data-theme', savedTheme);
     </script>
+    <script src="/js/auth-validation.js"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

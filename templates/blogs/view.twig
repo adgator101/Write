@@ -2,6 +2,12 @@
 
 {% block title %}{{ blog.title }} - Write.{% endblock %}
 
+{% block meta_description %}{{ blog.excerpt|default(blog.content|striptags|slice(0, 160))|trim }}{% endblock %}
+{% block meta_keywords %}{{ blog.category }}, blog, article, {{ blog.username }}{% endblock %}
+
+{% block og_type %}article{% endblock %}
+{% block og_image %}{{ blog.thumbnail_url|default('/uploads/default-og.jpg') }}{% endblock %}
+
 {% block stylesheets %}
 <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
 <style>

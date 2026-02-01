@@ -3,6 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    
+    <meta name="description" content="{% block meta_description %}A minimal platform for writers to share their stories.{% endblock %}">
+    <meta name="keywords" content="{% block meta_keywords %}blog, writing, stories, publishing{% endblock %}">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:url" content="{{ current_url|default('http://' ~ server_name ~ current_uri) }}">
+    <meta property="og:title" content="{% block og_title %}{{ block('title') }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ block('meta_description') }}{% endblock %}">
+    <meta property="og:image" content="{% block og_image %}/uploads/default-og.jpg{% endblock %}">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:title" content="{{ block('og_title') }}">
+    <meta property="twitter:description" content="{{ block('og_description') }}">
+    <meta property="twitter:image" content="{{ block('og_image') }}">
+
     <title>{% block title %}Write.{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
