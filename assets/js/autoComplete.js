@@ -8,6 +8,7 @@ let autocompleteTimeout;
 const loadMoreBtn = document.getElementById('load-more-btn');
 const loadMoreContainer = document.getElementById('load-more-container');
 
+
 // Autocomplete functionality
 if (searchInput && searchResults) {
     searchInput.addEventListener('input', (e) => {
@@ -20,7 +21,7 @@ if (searchInput && searchResults) {
         }
         
         autocompleteTimeout = setTimeout(() => {
-            fetch(`/api/blogs/search?q=${encodeURIComponent(query)}`)
+            fetch(`${window.BASE_URL}/api/blogs/search?q=${encodeURIComponent(query)}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.blogs && data.blogs.length > 0) {
@@ -44,7 +45,7 @@ if (searchInput && searchResults) {
 
 function renderAutocomplete(blogs) {
     const html = blogs.slice(0, 5).map(blog => `
-        <a href="/blogs/${blog.slug || blog.id}" class="autocomplete-item">
+        <a href="${window.BASE_URL}/blogs/${blog.slug || blog.id}" class="autocomplete-item">
                 <img
                     class="autocomplete-image"
                     src="${escapeHtml(blog.thumbnail_url)}"
@@ -81,7 +82,7 @@ function performSearch() {
     const query = searchInput.value.trim();
     if (!query) return;
     
-    fetch(`/api/blogs/search?q=${encodeURIComponent(query)}`)
+    fetch(`${window.BASE_URL}/api/blogs/search?q=${encodeURIComponent(query)}`)
         .then(response => response.json())
         .then(data => {
             if (data.blogs && blogFeed) {
@@ -106,7 +107,7 @@ if (loadMoreBtn) {
         loadMoreBtn.disabled = true;
         loadMoreBtn.innerHTML = '<span>Loading...</span>';
         
-        fetch(`/api/blogs?page=${currentPage}`)
+        fetch(`${window.BASE_URL}/api/blogs?page=${currentPage}`)
             .then(response => response.json())
             .then(data => {
                 if (data.blogs && data.blogs.length > 0) {
@@ -146,7 +147,7 @@ function renderBlogs(blogs, replace = false) {
         const readTime = blog.read_time ? blog.read_time : '5 min';
         
         // Determine link (slug preferred over ID)
-        const blogLink = `/blogs/${blog.slug || blog.id}`;
+        const blogLink = `${window.BASE_URL}/blogs/${blog.slug || blog.id}`;
 
         // Initial Saved State
         const isSaved = blog.is_saved ? 'saved' : '';
@@ -188,7 +189,7 @@ function renderBlogs(blogs, replace = false) {
             
             ${blog.thumbnail_url ? `
             <div class="article-thumbnail">
-                <a href="/blogs/${blog.id}">
+                <a href="${window.BASE_URL}/blogs/${blog.id}">
                     <img src="${escapeHtml(blog.thumbnail_url)}" alt="${escapeHtml(blog.title)}" loading="lazy">
                 </a>
             </div>
@@ -238,11 +239,11 @@ if (advancedSearchForm) {
         const queryString = params.toString();
         if (!queryString) {
             // Empty search = Reset
-            window.location.href = '/?feed=for_you';
+            window.location.href = `${window.BASE_URL}/?feed=for_you`;
             return;
         }
         
-        fetch(`/api/blogs/search?${queryString}`)
+        fetch(`${window.BASE_URL}/api/blogs/search?${queryString}`)
             .then(response => response.json())
             .then(data => {
                 if (data.blogs && blogFeed) {
@@ -263,7 +264,7 @@ if (resetFiltersBtn) {
     resetFiltersBtn.addEventListener('click', () => {
         advancedSearchForm.reset();
         // Reload the page to show all blogs
-        window.location.href = '/';
+        window.location.href = `${window.BASE_URL}/`;
     });
 }
 
@@ -285,7 +286,7 @@ if (authorInput && authorResults) {
         authorAutocompleteTimeout = setTimeout(() => {
             // Using the general search API to find authors (based on implementation details)
             // Ideally should check if `apiSearch` searches users too. based on `Blog.php` -> searchBlogs it does search user.username
-            fetch(`/api/blogs/search?q=${encodeURIComponent(query)}`)
+            fetch(`${window.BASE_URL}/api/blogs/search?q=${encodeURIComponent(query)}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.blogs && data.blogs.length > 0) {

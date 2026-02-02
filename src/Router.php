@@ -6,7 +6,6 @@ use Aaditya\Cms\TemplateEngine;
 use Aaditya\Cms\Models\User as UserModel;
 use Aaditya\Cms\Models\Blog as BlogModel;
 use Aaditya\Cms\Models\Comment as CommentModel;
-use Aaditya\Cms\Models\Image as ImageModel;
 
 class Router
 {
@@ -31,7 +30,22 @@ class Router
     public function dispatch(): void
     {
         $method = $_SERVER['REQUEST_METHOD'];
-        $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        
+        // Hardcoded base path for subdirectory deployment
+        $basePath = '/~np02cs4a240031';
+        
+        // For local development, use empty string
+        if ($_SERVER['SERVER_NAME'] === 'localhost' || strpos($_SERVER['SERVER_NAME'], '127.0.0.1') !== false) {
+            $basePath = '';
+        }
+        
+        // Remove base path from URI to get the route path
+        $path = $uri;
+        if ($basePath && strpos($uri, $basePath) === 0) {
+            $path = substr($uri, strlen($basePath));
+        }
+        $path = '/' . ltrim($path, '/');
         
         // Try exact match first
         if (isset($this->routes[$method][$path])) {
@@ -122,8 +136,7 @@ class Router
                 $userModel = new UserModel();
                 $blogModel = new BlogModel();
                 $commentModel = new CommentModel();
-                $imageModel = new ImageModel();
-                return new $controllerClass($this->templateEngine, $blogModel, $commentModel, $userModel, $imageModel);
+                return new $controllerClass($this->templateEngine, $blogModel, $commentModel, $userModel);
                 
             case 'Aaditya\Cms\Controllers\HomeController':
                 $blogModel = new BlogModel();

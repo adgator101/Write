@@ -1,3 +1,5 @@
+// window.BASE_URL is set in base.twig
+
 async function toggleSave(btn) {
     const slug = btn.dataset.blogSlug;
     if (!slug) {
@@ -7,7 +9,7 @@ async function toggleSave(btn) {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
     try {
-        const response = await fetch(`/blogs/${slug}/save`, {
+        const response = await fetch(`${window.BASE_URL}/blogs/${slug}/save`, {
             method: 'POST',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
@@ -16,7 +18,7 @@ async function toggleSave(btn) {
         });
         
         if (response.status === 401) {
-            window.location.href = '/auth/login?redirect=' + encodeURIComponent(window.location.pathname);
+            window.location.href = `${window.BASE_URL}/auth/login?redirect=` + encodeURIComponent(window.location.pathname);
             return;
         }
 
@@ -44,7 +46,7 @@ async function toggleLike(btn) {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
     try {
-        const response = await fetch(`/blogs/${slug}/like`, { 
+        const response = await fetch(`${window.BASE_URL}/blogs/${slug}/like`, { 
             method: 'POST', 
             headers: { 
                 'X-Requested-With': 'XMLHttpRequest',
@@ -53,7 +55,7 @@ async function toggleLike(btn) {
         });
 
         if (response.status === 401) {
-            window.location.href = '/auth/login?redirect=' + encodeURIComponent(window.location.pathname);
+            window.location.href = `${window.BASE_URL}/auth/login?redirect=` + encodeURIComponent(window.location.pathname);
             return;
         }
 
@@ -95,7 +97,7 @@ async function toggleFollow(btn, userId) {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
     try {
-        const response = await fetch(`/users/${userId}/follow`, {
+        const response = await fetch(`${window.BASE_URL}/users/${userId}/follow`, {
             method: 'POST',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
@@ -104,7 +106,7 @@ async function toggleFollow(btn, userId) {
         });
         
         if (response.status === 401) {
-            window.location.href = '/auth/login?redirect=' + encodeURIComponent(window.location.pathname);
+            window.location.href = `${window.BASE_URL}/auth/login?redirect=` + encodeURIComponent(window.location.pathname);
             return;
         }
 

@@ -1,9 +1,15 @@
 <?php
 
-// Initialize database connection
-require_once __DIR__ . '/../config/db.php';
+// Error Handling Setup
+ini_set('display_errors', 0); // Hide errors from users
+ini_set('log_errors', 1);     // Log errors to file
+ini_set('error_log', __DIR__ . '/logs/php_error.log');
+// error_reporting(E_ALL);
 
-require_once __DIR__ . '/../vendor/autoload.php';
+// Initialize database connection
+require_once __DIR__ . '/config/db.php';
+
+require_once __DIR__ . '/vendor/autoload.php';
 
 use Aaditya\Cms\Router;
 use Aaditya\Cms\TemplateEngine;
