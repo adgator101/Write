@@ -22,11 +22,14 @@ header("Referrer-Policy: strict-origin-when-cross-origin");
 // header("Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.quilljs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.quilljs.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:;");
 
 
+// CRITICAL: Set unique session name to prevent session leakage on shared hosting
+session_name('customTest_session');
+
 // Start session for user authentication with Secure params
 $sessionParams = session_get_cookie_params();
 session_set_cookie_params([
     'lifetime' => $sessionParams["lifetime"],
-    'path' => $sessionParams["path"],
+    'path' => '/~np02cs4a240031/',  // Restrict to this subdirectory only
     'domain' => $sessionParams["domain"],
     'secure' => isset($_SERVER['HTTPS']), // True if HTTPS
     'httponly' => true,
