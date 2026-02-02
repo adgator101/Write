@@ -1,6 +1,6 @@
 {% extends "auth_base.twig" %}
 
-{% block title %}Sign In - BlogSpace{% endblock %}
+{% block title %}Sign In - Write{% endblock %}
 
 {% block content %}
 <div class="form-container">
@@ -13,7 +13,7 @@
     <div class="alert alert-danger">{{ error }}</div>
     {% endif %}
     
-    <form method="POST" action="/auth/login">
+    <form method="POST" action="{{ base_url }}/auth/login">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="form-group">
             <label for="email">Email Address</label>
@@ -37,7 +37,7 @@
     </form>
     
     <div class="form-footer">
-        <p>Don't have an account? <a href="/auth/register">Sign up</a></p>
+        <p>Don't have an account? <a href="{{ base_url }}/auth/register">Sign up</a></p>
     </div>
 </div>
 {% endblock %}

@@ -29,13 +29,13 @@
                  {% endif %}
                  <div style="margin-top: 1rem;">
                     {% if is_owner %}
-                        <a href="/users/{{ user.id }}/edit" class="btn-text">Edit Profile</a>
+                        <a href="{{ base_url }}/users/{{ user.id }}/edit" class="btn-text">Edit Profile</a>
                     {% elseif session.user_id %}
                         <button class="btn btn-black rounded-pill {{ is_following ? 'following' : '' }}" onclick="toggleFollow(this, {{ user.id }})">
                             {{ is_following ? 'Following' : 'Follow' }}
                         </button>
                     {% else %}
-                        <a href="/auth/login" class="btn btn-black rounded-pill">Follow</a>
+                        <a href="{{ base_url }}/auth/login" class="btn btn-black rounded-pill">Follow</a>
                     {% endif %}
                  </div>
             </header>
@@ -89,7 +89,7 @@
 
              {% if is_owner %}
                 <div style="margin-top: 1rem;">
-                    <a href="/users/{{ user.id }}/edit" class="btn-text" style="color: var(--success);">Edit profile</a>
+                    <a href="{{ base_url }}/users/{{ user.id }}/edit" class="btn-text" style="color: var(--success);">Edit profile</a>
                 </div>
              {% else %}
                  <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
@@ -98,7 +98,7 @@
                             {{ is_following ? 'Following' : 'Follow' }}
                         </button>
                     {% else %}
-                        <a href="/auth/login" class="btn btn-black rounded-pill" style="flex: 1; text-align: center; text-decoration: none;">Follow</a>
+                        <a href="{{ base_url }}/auth/login" class="btn btn-black rounded-pill" style="flex: 1; text-align: center; text-decoration: none;">Follow</a>
                     {% endif %}
                     
                     <button class="btn rounded-pill" style="background: var(--bg-elevated); padding: 0.5rem;">

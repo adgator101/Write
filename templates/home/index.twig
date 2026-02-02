@@ -60,10 +60,10 @@
         <div class="feed-tabs">
             {% if current_feed == 'tag' %}
                  <span class="feed-tab active" style="cursor: default; border-bottom: 2px solid var(--text-primary); color: var(--text-primary);">{{ title|default('Topic') }}</span>
-                 <a href="/?feed=for_you" class="feed-tab" style="margin-left: auto; text-decoration: none; font-size: 0.9rem;">Back to Feed</a>
+                 <a href="{{ base_url }}/?feed=for_you" class="feed-tab" style="margin-left: auto; text-decoration: none; font-size: 0.9rem;">Back to Feed</a>
             {% else %}
-                <a href="/?feed=for_you" class="feed-tab {{ current_feed == 'for_you' ? 'active' : '' }}" style="text-decoration: none; color: inherit;">For You</a>
-                <a href="/?feed=following" class="feed-tab {{ current_feed == 'following' ? 'active' : '' }}" style="text-decoration: none; color: inherit;">Following</a>
+                <a href="{{ base_url }}/?feed=for_you" class="feed-tab {{ current_feed == 'for_you' ? 'active' : '' }}" style="text-decoration: none; color: inherit;">For You</a>
+                <a href="{{ base_url }}/?feed=following" class="feed-tab {{ current_feed == 'following' ? 'active' : '' }}" style="text-decoration: none; color: inherit;">Following</a>
             {% endif %}
         </div>
         

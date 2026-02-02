@@ -22,7 +22,7 @@
         </div>
         {% endif %}
 
-        <form action="/users/{{ user.id }}/edit" method="POST" class="auth-form" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <form action="{{ base_url }}/users/{{ user.id }}/edit" method="POST" class="auth-form" style="display: flex; flex-direction: column; gap: 1.5rem;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             
             <div class="form-group">
@@ -52,7 +52,7 @@
 
             <div class="form-actions" style="display: flex; gap: 1rem; margin-top: 1rem;">
                 <button type="submit" class="btn btn-black rounded-pill">Save Changes</button>
-                <a href="/users/{{ user.id }}" class="btn btn-white rounded-pill" style="border: 1px solid var(--border-light); text-decoration: none; color: inherit;">Cancel</a>
+                <a href="{{ base_url }}/users/{{ user.id }}" class="btn btn-white rounded-pill" style="border: 1px solid var(--border-light); text-decoration: none; color: inherit;">Cancel</a>
             </div>
         </form>
     </div>
