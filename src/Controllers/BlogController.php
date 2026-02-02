@@ -10,7 +10,6 @@ use Aaditya\Cms\Exceptions\AuthenticationException;
 use Aaditya\Cms\Models\Blog;
 use Aaditya\Cms\Models\Comment;
 use Aaditya\Cms\Models\User;
-use Aaditya\Cms\Models\Image;
 
 class BlogController extends BaseController
 {
@@ -20,19 +19,16 @@ class BlogController extends BaseController
     protected $commentModel;
     /** @var User */
     protected $userModel;
-    /** @var Image */
-    protected $imageModel;
     
     public $validator;
     public $htmlSanitizer;
 
-    public function __construct($templateEngine, $blogModel, $commentModel = null, $userModel = null, $imageModel = null)
+    public function __construct($templateEngine, $blogModel, $commentModel = null, $userModel = null)
     {
         parent::__construct($templateEngine);
         $this->blogModel = $blogModel;
         $this->commentModel = $commentModel ?: new Comment();
         $this->userModel = $userModel ?: new User();
-        $this->imageModel = $imageModel ?: new Image();
         $this->validator = new Validator();
         $this->htmlSanitizer = new HtmlSanitizer();
     }
@@ -72,7 +68,7 @@ class BlogController extends BaseController
 
             // Redirect numeric ID to Slug for canonical URL (optional but cleaner)
             if (is_numeric($identifier) && !empty($blog['slug'])) {
-               header("Location: /blogs/" . $blog['slug']);
+               $this->redirect("/blogs/" . $blog['slug']);
                exit;
             }
 
@@ -138,11 +134,8 @@ class BlogController extends BaseController
             $data['content'] = $this->htmlSanitizer->clean($data['content']);
             $data['user_id'] = $_SESSION['user_id'];
             
-            if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] !== UPLOAD_ERR_NO_FILE) {
-                $data['thumbnail_url'] = $this->imageModel->upload($_FILES['thumbnail']);
-            } else {
-                $data['thumbnail_url'] = '';
-            }
+            // Handle thumbnail URL (no file upload)
+            $data['thumbnail_url'] = !empty($data['thumbnail_url']) ? filter_var($data['thumbnail_url'], FILTER_SANITIZE_URL) : '';
 
             $data['category'] = !empty($data['category']) ? $this->validator->sanitizeString($data['category']) : 'General';
             $data['excerpt'] = !empty($data['excerpt']) ? $this->validator->sanitizeString($data['excerpt']) : substr(strip_tags($data['content']), 0, 150);
@@ -228,8 +221,9 @@ class BlogController extends BaseController
             $data['title'] = $this->validator->sanitizeString($data['title']);
             $data['content'] = $this->htmlSanitizer->clean($data['content']);
             
-            if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] !== UPLOAD_ERR_NO_FILE) {
-                $data['thumbnail_url'] = $this->imageModel->upload($_FILES['thumbnail']);
+            // Handle thumbnail URL (no file upload)
+            if (!empty($data['thumbnail_url'])) {
+                $data['thumbnail_url'] = filter_var($data['thumbnail_url'], FILTER_SANITIZE_URL);
             } else {
                 $data['thumbnail_url'] = $blog['thumbnail_url'] ?? '';
             }
@@ -305,7 +299,7 @@ class BlogController extends BaseController
         try {
             $this->verifyCsrf();
             if (!isset($_SESSION['user_id'])) {
-                 header("Location: /auth/login");
+                 $this->redirect("/auth/login");
                  exit;
             }
 
@@ -326,7 +320,7 @@ class BlogController extends BaseController
             $this->blogModel->delete($blog['id']);
             
             // Redirect to user's stories or home
-            header("Location: /me/stories");
+            $this->redirect("/me/stories");
             exit;
         } catch (\Throwable $e) {
             $this->handleException($e);
@@ -388,7 +382,7 @@ class BlogController extends BaseController
             
             // Redirect back to blog view
             $redirectSlug = $blog['slug'] ?? $blogId;
-            header("Location: /blogs/{$redirectSlug}");
+            $this->redirect("/blogs/{$redirectSlug}");
             exit();
         } catch (AuthenticationException $ae) {
             http_response_code(401);
@@ -459,7 +453,7 @@ class BlogController extends BaseController
                     echo json_encode(['status' => 'error', 'message' => 'Login required']);
                     return;
                 }
-                header("Location: /auth/login");
+                $this->redirect("/auth/login");
                 exit;
             }
 
@@ -501,7 +495,7 @@ class BlogController extends BaseController
                     echo json_encode(['status' => 'error', 'message' => 'Login required']);
                     return;
                 }
-                header("Location: /auth/login");
+                $this->redirect("/auth/login");
                 exit;
             }
 
@@ -532,7 +526,7 @@ class BlogController extends BaseController
     {
         try {
              if (!isset($_SESSION['user_id'])) {
-                header("Location: /auth/login");
+                $this->redirect("/auth/login");
                 exit;
             }
             $blogs = $this->blogModel->getBlogsByUserId($_SESSION['user_id']);
@@ -556,7 +550,7 @@ class BlogController extends BaseController
     {
         try {
              if (!isset($_SESSION['user_id'])) {
-                header("Location: /auth/login");
+                $this->redirect("/auth/login");
                 exit;
             }
             $blogs = $this->blogModel->getSavedBlogs($_SESSION['user_id']);
@@ -580,7 +574,7 @@ class BlogController extends BaseController
     {
         try {
              if (!isset($_SESSION['user_id'])) {
-                header("Location: /auth/login");
+                $this->redirect("/auth/login");
                 exit;
             }
             

@@ -48,7 +48,7 @@ class HomeController extends BaseController
         }
 
         $data = [
-            'title' => ($feedType === 'tag' && !empty($_GET['tag'])) ? ucfirst(htmlspecialchars($_GET['tag'])) : 'Welcome to BlogSpace',
+            'title' => ($feedType === 'tag' && !empty($_GET['tag'])) ? ucfirst(htmlspecialchars($_GET['tag'])) : 'Welcome to Write',
             'heading' => 'Discover Amazing Stories',
             'blogs' => $blogs,
             'categories' => $categories,

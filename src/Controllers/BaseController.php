@@ -44,9 +44,28 @@ abstract class BaseController
         echo json_encode($data);
     }
 
+    protected function getBaseUrl(): string
+    {
+        $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+        $baseUrl = '';
+        
+        if (strpos($scriptName, '/index.php') !== false) {
+            $baseUrl = str_replace('/index.php', '', $scriptName);
+        }
+        
+        $baseUrl = rtrim($baseUrl, '/');
+        if ($baseUrl === '.') {
+            $baseUrl = '';
+        }
+        
+        return $baseUrl;
+    }
+
     protected function redirect(string $path): void
     {
-        header("Location: {$path}");
+        $baseUrl = $this->getBaseUrl();
+        $fullPath = $baseUrl . $path;
+        header("Location: {$fullPath}");
         exit;
     }
 

@@ -75,8 +75,7 @@ class UserController extends BaseController
 
                 // Check for redirect URL
                 $redirect = $_GET['redirect'] ?? '/';
-                header('Location: ' . $redirect);
-                exit;
+                $this->redirect($redirect);
             } else {
                 $captcha = new Captcha();
                 $question = $captcha->generate();
@@ -120,8 +119,7 @@ class UserController extends BaseController
         session_destroy();
         
         // Redirect to home page
-        header('Location: /');
-        exit();
+        $this->redirect('/');
     }
 
     public function profile($identifier)
@@ -184,7 +182,7 @@ class UserController extends BaseController
                     echo json_encode(['status' => 'error', 'message' => 'Login required']);
                     return;
                 }
-                header("Location: /auth/login");
+                $this->redirect("/auth/login");
                 exit;
             }
 
@@ -318,8 +316,7 @@ class UserController extends BaseController
     {
         // Authorization
         if (!isset($_SESSION['user_id']) || $_SESSION['user_id'] != $id) {
-             header('Location: /auth/login');
-             exit;
+             $this->redirect('/auth/login');
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -374,8 +371,7 @@ class UserController extends BaseController
             
             // Redirect to profile
             $updatedUser = $this->userModel->read($id);
-            header('Location: /@' . $updatedUser['username']);
-            exit;
+            $this->redirect('/@' . $updatedUser['username']);
 
         } catch (ValidationException $ve) {
              $user = $this->userModel->read($id);
