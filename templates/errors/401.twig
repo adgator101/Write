@@ -8,7 +8,7 @@
         <h1>401</h1>
         <h2>Unauthorized</h2>
         <p>{{ message|default('You are not authorized to access this resource.') }}</p>
-        <a href="/users/login" class="btn btn-primary">Login</a>
+        <a href="{{ base_url }}/users/login" class="btn btn-primary">Login</a>
     </div>
 </div>
 {% endblock %}

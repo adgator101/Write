@@ -8,7 +8,7 @@
         <h1>422</h1>
         <h2>Unprocessable Entity</h2>
         <p>{{ message|default('The request was well-formed but could not be processed due to semantic errors.') }}</p>
-        <a href="/" class="btn btn-primary">Go Home</a>
+        <a href="{{ base_url }}/" class="btn btn-primary">Go Home</a>
     </div>
 </div>
 {% endblock %}

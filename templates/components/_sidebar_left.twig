@@ -19,17 +19,17 @@
     {% endif %}
 
     <nav class="sidebar-menu">
-        <a href="/" class="menu-item {% if current_uri == '/' %}active{% endif %}">
+        <a href="{{ base_url }}/" class="menu-item {% if current_uri == '/' %}active{% endif %}">
             <span class="menu-text">Home</span>
         </a>
         {% if session.user_id %}
-        <a href="/me/stories" class="menu-item {% if '/me/stories' in current_uri %}active{% endif %}">
+        <a href="{{ base_url }}/me/stories" class="menu-item {% if '/me/stories' in current_uri %}active{% endif %}">
             <span class="menu-text">Your Stories</span>
         </a>
-        {# <a href="/me/stats" class="menu-item {% if '/me/stats' in current_uri %}active{% endif %}">
+        {# <a href="{{ base_url }}/me/stats" class="menu-item {% if '/me/stats' in current_uri %}active{% endif %}">
             <span class="menu-text">Stats</span>
         </a> #}
-        <a href="/me/saved" class="menu-item {% if '/me/saved' in current_uri %}active{% endif %}">
+        <a href="{{ base_url }}/me/saved" class="menu-item {% if '/me/saved' in current_uri %}active{% endif %}">
             <span class="menu-text">Saved</span>
         </a>
         {% endif %}
@@ -41,7 +41,7 @@
         <div class="sidebar-title">DISCOVER</div>
         <div class="topic-tags">
             {% for category in categories %}
-                <a href="/tag/{{ category }}" class="topic-tag">{{ category }}</a>
+                <a href="{{ base_url }}/tag/{{ category }}" class="topic-tag">{{ category }}</a>
             {% else %}
                 <span style="color: var(--text-muted); font-size: 0.9rem;">No topics yet.</span>
             {% endfor %}
