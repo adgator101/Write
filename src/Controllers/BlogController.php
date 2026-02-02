@@ -149,7 +149,7 @@ class BlogController extends BaseController
             }
 
             $blogId = $this->blogModel->create($data);
-            $this->render('blogs/success.twig', ['message' => 'Blog created successfully!', 'blog_id' => $blogId]);
+            $this->redirect('/');
         } catch (ValidationException $ve) {
             $this->render('blogs/create.twig', [
                 'error' => $ve->getMessage(),
@@ -240,7 +240,8 @@ class BlogController extends BaseController
             }
 
             $updatedBlog = $this->blogModel->update($id, $data);
-            $this->render('blogs/success.twig', ['message' => 'Blog updated successfully!', 'blog_id' => $blog['slug'] ?? $id]);
+            // $this->render('blogs/success.twig', ['message' => 'Blog updated successfully!', 'blog_id' => $blog['slug'] ?? $id]);
+            $this->redirect('/');
         } catch (ValidationException $ve) {
             $this->render('blogs/edit.twig', [
                 'error' => $ve->getMessage(),
