@@ -14,17 +14,17 @@
     <meta property="og:description" content="{% block og_description %}{{ block('meta_description') }}{% endblock %}">
     <meta property="og:image" content="/uploads/default-og.jpg">
     
-    <title>{% block title %}BlogSpace{% endblock %}</title>
+    <title>{% block title %}Write{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="{{ base_url }}/assets/css/style.css">
     {% block stylesheets %}{% endblock %}
 </head>
-<body class="auth-page">
+<body class="auth-page" data-base-url="{{ base_url }}">
     <div class="auth-container">
         <div class="auth-branding">
-            <a href="/" class="auth-logo">BlogSpace</a>
+            <a href="{{ base_url }}/" class="auth-logo">Write</a>
             <p class="auth-tagline">Share your stories with the world</p>
         </div>
         
@@ -36,7 +36,7 @@
         const savedTheme = localStorage.getItem('theme') || 'light';
         document.documentElement.setAttribute('data-theme', savedTheme);
     </script>
-    <script src="/js/auth-validation.js"></script>
+    <script src="{{ base_url }}/assets/js/auth-validation.js?v=2"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

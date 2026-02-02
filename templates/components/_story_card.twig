@@ -5,11 +5,11 @@
         <div class="dropdown">
             <button class="icon-btn" onclick="toggleDropdown(this)">•••</button>
             <div class="dropdown-menu">
-                <a href="/blogs/edit/{{ blog.id }}" class="dropdown-item">Edit Story</a>
-                <a href="/blogs/stats/{{ blog.id }}" class="dropdown-item">View Stats</a>
+                <a href="{{ base_url }}/blogs/edit/{{ blog.id }}" class="dropdown-item">Edit Story</a>
+                <a href="{{ base_url }}/blogs/stats/{{ blog.id }}" class="dropdown-item">View Stats</a>
                 <div class="dropdown-divider"></div>
-                <form action="/blogs/delete/{{ blog.id }}" method="POST" onsubmit="return confirm('Are you sure?')">
-                     <!-- CSRF token should be here -->
+                <form action="{{ base_url }}/blogs/delete/{{ blog.id }}" method="POST" onsubmit="return confirm('Are you sure?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit" class="dropdown-item text-danger">Delete</button>
                 </form>
             </div>
@@ -17,7 +17,7 @@
         {% endif %}
     </div>
 
-    <a href="/blogs/{{ blog.slug ?? blog.id }}" class="story-body">
+    <a href="{{ base_url }}/blogs/{{ blog.slug ?? blog.id }}" class="story-body">
         <h3 class="story-title">{{ blog.title }}</h3>
         <p class="story-excerpt">{{ blog.excerpt ?: blog.content|striptags|slice(0, 100) ~ '...' }}</p>
     </a>

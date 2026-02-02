@@ -1,6 +1,6 @@
 {% extends "base.twig" %}
 
-{% block title %}Success - BlogSpace{% endblock %}
+{% block title %}Success - Write{% endblock %}
 
 {% block content %}
 <div class="container">
@@ -10,9 +10,9 @@
         <p>Your blog post was processed successfully.</p>
         <div class="success-actions">
             {% if blog_id %}
-            <a href="/blogs/{{ blog_id }}" class="btn btn-primary">View Post</a>
+            <a href="{{ base_url }}/blogs/{{ blog_id }}" class="btn btn-primary">View Post</a>
             {% endif %}
-            <a href="/dashboard" class="btn btn-secondary">Go to Dashboard</a>
+            <a href="{{ base_url }}/dashboard" class="btn btn-secondary">Go to Dashboard</a>
         </div>
     </div>
 </div>

@@ -14,7 +14,7 @@
         <div class="page-header" style="margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
             <h1 style="font-size: 2rem; font-weight: 700;">{{ page_title }}</h1>
             {% if page_title == 'Your Stories' %}
-            <a href="/blogs/create" class="btn btn-dark" style="background: var(--text-primary); color: var(--bg-primary); border-radius: 20px; text-decoration: none; padding: 0.5rem 1rem;">Write a story</a>
+            <a href="{{ base_url }}/blogs/create" class="btn btn-dark" style="background: var(--text-primary); color: var(--bg-primary); border-radius: 20px; text-decoration: none; padding: 0.5rem 1rem;">Write a story</a>
             {% endif %}
         </div>
 
@@ -22,7 +22,7 @@
             {% if blogs|length > 0 %}
                 {% for blog in blogs %}
                     <div class="story-item" style="margin-bottom: 2rem;">
-                        <a href="/blogs/{{ blog.slug|default(blog.id) }}" class="story-title" style="text-decoration: none;">
+                        <a href="{{ base_url }}/blogs/{{ blog.slug|default(blog.id) }}" class="story-title" style="text-decoration: none;">
                             <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-primary);">{{ blog.title }}</h2>
                         </a>
                         <p class="story-meta" style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
@@ -37,10 +37,10 @@
                         {% endif %}
                         
                         <div class="story-actions" style="margin-top: 1rem;">
-                            <a href="/blogs/{{ blog.slug|default(blog.id) }}" class="btn-text" style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 1rem;">Read more</a>
+                            <a href="{{ base_url }}/blogs/{{ blog.slug|default(blog.id) }}" class="btn-text" style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 1rem;">Read more</a>
                             
                             {% if page_title == 'Your Stories' %}
-                                <a href="/blogs/{{ blog.slug|default(blog.id) }}/edit" class="btn-text" style="color: var(--text-secondary); font-size: 0.9rem; text-decoration: underline;">Edit</a>
+                                <a href="{{ base_url }}/blogs/{{ blog.slug|default(blog.id) }}/edit" class="btn-text" style="color: var(--text-secondary); font-size: 0.9rem; text-decoration: underline;">Edit</a>
                             {% endif %}
                             
                             {% if page_title == 'Saved Stories' %}

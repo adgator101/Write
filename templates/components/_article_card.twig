@@ -11,7 +11,7 @@
             <span class="read-time">{{ blog.read_time ?? '5 min' }} read</span>
         </div>
         
-        <a href="/blogs/{{ blog.slug ?? blog.id }}" class="article-link">
+        <a href="{{ base_url }}/blogs/{{ blog.slug ?? blog.id }}" class="article-link">
             <h2 class="article-title">{{ blog.title }}</h2>
             <p class="article-excerpt">
                 {{ blog.excerpt ?: blog.content|striptags|slice(0, 150) ~ '...' }}
@@ -34,7 +34,7 @@
     
     {% if blog.thumbnail_url %}
     <div class="article-thumbnail">
-        <a href="/blogs/{{ blog.id }}">
+        <a href="{{ base_url }}/blogs/{{ blog.id }}">
             <img src="{{ blog.thumbnail_url }}" alt="{{ blog.title }}" loading="lazy">
         </a>
     </div>

@@ -140,7 +140,7 @@
     </div>
     {% endif %}
 
-    <form method="POST" action="/blogs/{{ blog.id }}/edit" class="writer-form" id="publishForm" enctype="multipart/form-data">
+    <form method="POST" action="{{ base_url }}/blogs/{{ blog.id }}/edit" class="writer-form" id="publishForm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <!-- Title & Subtitle -->
         <input type="text" name="title" class="input-title" placeholder="Title" value="{{ blog.title }}" required>
@@ -156,13 +156,14 @@
             <h3 class="meta-title">Publishing Details</h3>
             
             <div class="form-group">
-                <label class="form-label">Featured Image</label>
+                <label class="form-label">Featured Image URL</label>
                 {% if blog.thumbnail_url %}
                     <div style="margin-bottom: 0.5rem;">
                         <img src="{{ blog.thumbnail_url }}" alt="Current Thumbnail" class="image-preview" style="max-height: 100px; width: auto; border-radius: 4px;">
                     </div>
                 {% endif %}
-                <input type="file" name="thumbnail" class="form-input" accept="image/*">
+                <input type="url" name="thumbnail_url" class="form-input" placeholder="https://example.com/image.jpg" value="{{ blog.thumbnail_url|default('') }}">
+                <small style="color: var(--text-muted); font-size: 0.85rem;">Enter a direct link to an image</small>
             </div>
             
             <div class="form-group">
@@ -179,7 +180,7 @@
         </div>
 
         <div class="publish-bar">
-            <a href="/blogs/{{ blog.id }}" style="text-decoration: none; color: var(--text-secondary); font-size: 0.9rem;">Cancel</a>
+            <a href="{{ base_url }}/blogs/{{ blog.id }}" style="text-decoration: none; color: var(--text-secondary); font-size: 0.9rem;">Cancel</a>
             <button type="submit" class="btn btn-primary rounded-pill">Save Changes</button>
         </div>
     </form>
@@ -188,8 +189,7 @@
 
 {% block scripts %}
 <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
-<script src="/js/quill-handler.js"></script>
-<script src="/js/image-preview.js"></script>
+<script src="{{ base_url }}/assets/js/quill-handler.js?v=2"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const existingContent = document.getElementById('content').value;

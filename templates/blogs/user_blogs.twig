@@ -7,7 +7,7 @@
     <h1>My Blogs</h1>
     
     <div class="mb-3">
-        <a href="/blogs/create" class="btn btn-primary">Create New Blog</a>
+        <a href="{{ base_url }}/blogs/create" class="btn btn-primary">Create New Blog</a>
     </div>
     
     {% if blogs %}
@@ -15,14 +15,14 @@
         {% for blog in blogs %}
         <div class="blog-item card mb-3">
             <div class="card-body">
-                <h2><a href="/blogs/{{ blog.id }}">{{ blog.title }}</a></h2>
+                <h2><a href="{{ base_url }}/blogs/{{ blog.id }}">{{ blog.title }}</a></h2>
                 <p class="text-muted">{{ blog.created_at|date('F j, Y') }}</p>
                 {% if blog.thumbnail_url %}
                 <img src="{{ blog.thumbnail_url }}" alt="{{ blog.title }}" class="img-thumbnail mb-2" style="max-width: 200px;">
                 {% endif %}
                 <p>{{ blog.content|slice(0, 200) }}{% if blog.content|length > 200 %}...{% endif %}</p>
-                <a href="/blogs/{{ blog.id }}" class="btn btn-sm btn-secondary">View</a>
-                <a href="/blogs/{{ blog.id }}/edit" class="btn btn-sm btn-warning">Edit</a>
+                <a href="{{ base_url }}/blogs/{{ blog.id }}" class="btn btn-sm btn-secondary">View</a>
+                <a href="{{ base_url }}/blogs/{{ blog.id }}/edit" class="btn btn-sm btn-warning">Edit</a>
             </div>
         </div>
         {% endfor %}
